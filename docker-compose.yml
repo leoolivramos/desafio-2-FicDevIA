@@ -9,6 +9,7 @@ services:
       - GENERIC_TIMEZONE=America/Cuiaba
       - TZ=America/Cuiaba
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_SECURE_COOKIE=false
     volumes:
       - n8n_data:/home/node/.n8n
       - ${USERPROFILE:-${HOME}}/.n8n-files:/home/node/.n8n-files

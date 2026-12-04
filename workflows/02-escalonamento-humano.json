@@ -1,0 +1,337 @@
+{
+  "id": "wf02escalonamentohuman",
+  "name": "02 - Escalonamento Humano",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "protocolo",
+              "type": "string"
+            },
+            {
+              "name": "origem",
+              "type": "string"
+            },
+            {
+              "name": "prioridade",
+              "type": "string"
+            },
+            {
+              "name": "motivo",
+              "type": "string"
+            },
+            {
+              "name": "resumo",
+              "type": "string"
+            },
+            {
+              "name": "contato",
+              "type": "string"
+            },
+            {
+              "name": "sessao",
+              "type": "string"
+            },
+            {
+              "name": "setor",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "b564a317-e7a3-45eb-ae39-83d6cb4cfdea",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Quando o sub-workflow é chamado pela Recepção, o protocolo já vem preenchido.\n// Quando vem como ferramenta do Assistente no chat, geramos um protocolo novo aqui\n// para manter a mesma fila humana nos dois canais.\n\nconst entrada = $input.first().json || {};\nconst agora = DateTime.now().setZone('America/Cuiaba');\nconst dataRef = agora.toFormat('yyyyLLdd');\nconst seqExec = String($execution.id || '1').replace(/\\D/g, '').padStart(5, '0').slice(-5);\n\nconst protocoloInformado = String(entrada.protocolo || '').trim();\nconst protocolo = protocoloInformado || `SEMA-${dataRef}-${seqExec}`;\n\nconst prioBruta = String(entrada.prioridade || 'NORMAL').trim().toUpperCase();\nconst prioridade = ['URGENTE', 'NORMAL', 'BAIXA'].includes(prioBruta) ? prioBruta : 'NORMAL';\n\nconst prazo = prioridade === 'URGENTE'\n  ? 'Contato em até 2 horas (equipe de plantão da fiscalização)'\n  : 'Até 5 dias úteis';\n\nlet setor = String(entrada.setor || '').trim();\nif (!setor) {\n  const contexto = `${entrada.motivo || ''} ${entrada.resumo || ''}`.toLowerCase();\n  if (prioridade === 'URGENTE' || contexto.includes('denúncia') || contexto.includes('fogo') || contexto.includes('desmatamento')) {\n    setor = 'Coordenadoria de Fiscalização';\n  } else if (contexto.includes('auto de infração') || contexto.includes('multa')) {\n    setor = 'Assessoria de Julgamento de Processos';\n  } else if (contexto.includes('car') || contexto.includes('cadastro ambiental')) {\n    setor = 'Coordenadoria do Cadastro Ambiental Rural';\n  } else if (contexto.includes('licen')) {\n    setor = 'Coordenadoria de Licenciamento';\n  } else if (contexto.includes('outorga') || contexto.includes('poço') || contexto.includes('água')) {\n    setor = 'Coordenadoria de Recursos Hídricos';\n  } else {\n    setor = 'Central de Atendimento SEMA-MT (Equipe Técnica)';\n  }\n}\n\nreturn [\n  {\n    json: {\n      protocolo,\n      origem: String(entrada.origem || 'assistente_chat').trim(),\n      prioridade,\n      setor,\n      prazo,\n      situacao: 'AGUARDANDO ATENDIMENTO',\n      motivo: String(entrada.motivo || 'Solicitação encaminhada para análise humana').trim(),\n      resumo: String(entrada.resumo || 'Atendimento humano solicitado pelo cidadão').trim(),\n      contato: String(entrada.contato || 'Não informado (manifestação anônima)').trim(),\n      sessao: String(entrada.sessao || '').trim(),\n      registrado_em: agora.toISO(),\n    },\n  },\n];\n"
+      },
+      "id": "2e184ca6-185c-40d6-a356-62e9d11906f8",
+      "name": "Montar Registro da Fila",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "protocolo": "={{ $json.protocolo }}",
+            "origem": "={{ $json.origem }}",
+            "prioridade": "={{ $json.prioridade }}",
+            "setor": "={{ $json.setor }}",
+            "prazo": "={{ $json.prazo }}",
+            "situacao": "={{ $json.situacao }}",
+            "motivo": "={{ $json.motivo }}",
+            "resumo": "={{ $json.resumo }}",
+            "contato": "={{ $json.contato }}",
+            "sessao": "={{ $json.sessao }}",
+            "registrado_em": "={{ $json.registrado_em }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "protocolo",
+              "displayName": "protocolo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "origem",
+              "displayName": "origem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prioridade",
+              "displayName": "prioridade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "setor",
+              "displayName": "setor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prazo",
+              "displayName": "prazo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "resumo",
+              "displayName": "resumo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "contato",
+              "displayName": "contato",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "sessao",
+              "displayName": "sessao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "registrado_em",
+              "displayName": "registrado_em",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "674de6b5-c77f-430c-ad4c-44532deeb6fc",
+      "name": "Gravar Escalonamento",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "plantao.central@sema.mt.gov.br",
+        "subject": "=[SEMA-MT] Escalonamento {{ $('Montar Registro da Fila').item.json.protocolo }} - {{ $('Montar Registro da Fila').item.json.prioridade }}",
+        "message": "=Protocolo: {{ $('Montar Registro da Fila').item.json.protocolo }}\nSetor: {{ $('Montar Registro da Fila').item.json.setor }}\nMotivo: {{ $('Montar Registro da Fila').item.json.motivo }}\nResumo: {{ $('Montar Registro da Fila').item.json.resumo }}",
+        "options": {}
+      },
+      "id": "e9b93f46-8529-48a6-addd-1553022881c6",
+      "name": "Notificar Equipe Gmail (Opcional)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1000,
+        480
+      ],
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bf5ef695-3077-4507-a444-e0fde8a64879",
+              "name": "protocolo",
+              "value": "={{ $('Montar Registro da Fila').item.json.protocolo }}",
+              "type": "string"
+            },
+            {
+              "id": "72323b43-517b-4dc1-a179-0d19f014e685",
+              "name": "situacao",
+              "value": "AGUARDANDO ATENDIMENTO",
+              "type": "string"
+            },
+            {
+              "id": "43ea55b4-13cb-4e17-aaa1-1e7161b6356e",
+              "name": "prazo",
+              "value": "={{ $('Montar Registro da Fila').item.json.prazo }}",
+              "type": "string"
+            },
+            {
+              "id": "855646d5-2549-4499-af25-15eaba535222",
+              "name": "prioridade",
+              "value": "={{ $('Montar Registro da Fila').item.json.prioridade }}",
+              "type": "string"
+            },
+            {
+              "id": "712c0e63-e53c-46ad-a1d6-25f6eb694589",
+              "name": "setor",
+              "value": "={{ $('Montar Registro da Fila').item.json.setor }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b24bc660-0c1c-4e37-ae74-e8c17b146460",
+      "name": "Devolver Protocolo e Prazo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1000,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Montar Registro da Fila",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Registro da Fila": {
+      "main": [
+        [
+          {
+            "node": "Gravar Escalonamento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gravar Escalonamento": {
+      "main": [
+        [
+          {
+            "node": "Devolver Protocolo e Prazo",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notificar Equipe Gmail (Opcional)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Cuiaba",
+    "errorWorkflow": "wf07tratamentofalhas07"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

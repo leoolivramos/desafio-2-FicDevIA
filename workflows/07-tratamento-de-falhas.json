@@ -1,0 +1,184 @@
+{
+  "id": "wf07tratamentofalhas07",
+  "name": "07 - Tratamento de Falhas",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "5f872b50-77b3-4267-a21f-ddfeae197f6c",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        240,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e5b0e088-638b-4272-a607-27bca08fce85",
+              "name": "workflow_nome",
+              "value": "={{ $json.workflow?.name || 'Workflow não identificado' }}",
+              "type": "string"
+            },
+            {
+              "id": "1f8280fc-c12e-43e9-a4b7-3039f264227e",
+              "name": "no_erro",
+              "value": "={{ $json.execution?.lastNodeExecuted || $json.execution?.error?.node?.name || 'Nó não identificado' }}",
+              "type": "string"
+            },
+            {
+              "id": "16ec2b6a-79e7-490e-a383-7bf256910886",
+              "name": "mensagem_erro",
+              "value": "={{ $json.execution?.error?.message || $json.execution?.error?.description || 'Falha sem mensagem detalhada' }}",
+              "type": "string"
+            },
+            {
+              "id": "00677670-e8d5-4dec-a6e6-f84935e74c12",
+              "name": "execucao_id",
+              "value": "={{ String($json.execution?.id || '') }}",
+              "type": "string"
+            },
+            {
+              "id": "d5f0476c-1db1-4074-a242-688060f8f0f5",
+              "name": "horario",
+              "value": "={{ $now.setZone('America/Cuiaba').toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4489f064-7a69-4d0d-a00a-5ed80eeb78c5",
+      "name": "Organizar Dados do Erro",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "falhas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "workflow_nome": "={{ $json.workflow_nome }}",
+            "no_erro": "={{ $json.no_erro }}",
+            "mensagem_erro": "={{ $json.mensagem_erro }}",
+            "execucao_id": "={{ $json.execucao_id }}",
+            "horario": "={{ $json.horario }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "workflow_nome",
+              "displayName": "workflow_nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "no_erro",
+              "displayName": "no_erro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mensagem_erro",
+              "displayName": "mensagem_erro",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "execucao_id",
+              "displayName": "execucao_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "horario",
+              "displayName": "horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b7b6fb1b-5608-4839-a3c3-4a81ffae629c",
+      "name": "Registrar Falha na Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Organizar Dados do Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organizar Dados do Erro": {
+      "main": [
+        [
+          {
+            "node": "Registrar Falha na Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Cuiaba"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
