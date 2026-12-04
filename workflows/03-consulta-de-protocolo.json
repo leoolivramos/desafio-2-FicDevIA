@@ -1,0 +1,190 @@
+{
+  "id": "wf03consultaprotocolo3",
+  "name": "03 - Consulta de Protocolo",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "workflowInputs",
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "protocolo",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "79051ecd-bf98-4e2d-aac8-cec73014c957",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8470e780-49bd-462c-a7c3-bfb67d4d8c79",
+              "name": "protocolo",
+              "value": "={{ String($json.protocolo || '').trim().toUpperCase() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "03d2cf4f-5314-4743-a298-33981165d2d9",
+      "name": "Normalizar Protocolo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        460,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demandas"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $json.protocolo }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "id": "ddc79e4f-a2b9-484b-a295-294fe8107b31",
+      "name": "Consultar Tabela Demandas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        300
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar Protocolo').item.json.protocolo }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      },
+      "id": "05b519eb-404a-434d-aa39-ff0542d5ebcd",
+      "name": "Consultar Tabela Escalonamentos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        950,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Busca o protocolo tanto na tabela de demandas quanto na de escalonamentos\n// (pois chamados abertos direto pelo chat existem apenas em escalonamentos).\n// Por proteção de dados pessoais (LGPD), retornamos somente situação, setor, prazo e datas.\n\nconst protocolo = $('Normalizar Protocolo').first().json.protocolo;\n\nconst regDemanda = $('Consultar Tabela Demandas').all()\n  .map(item => item.json)\n  .find(d => d && d.protocolo === protocolo);\n\nconst regEscalonamento = $('Consultar Tabela Escalonamentos').all()\n  .map(item => item.json)\n  .find(e => e && e.protocolo === protocolo);\n\nif (!regDemanda && !regEscalonamento) {\n  return [\n    {\n      json: {\n        encontrado: false,\n        protocolo,\n        mensagem: 'Nenhum atendimento localizado para o protocolo informado.',\n      },\n    },\n  ];\n}\n\nconst situacao = regEscalonamento?.situacao || regDemanda?.situacao || 'EM ANÁLISE';\nconst setor = regDemanda?.setor || regEscalonamento?.setor || 'Central de Atendimento SEMA-MT';\nconst prazo = regEscalonamento?.prazo || regDemanda?.prazo || 'Até 5 dias úteis';\nconst dataRegistro = regDemanda?.registrado_em || regEscalonamento?.registrado_em || regDemanda?.createdAt || regEscalonamento?.createdAt || '';\nconst ultimaAtualizacao = regEscalonamento?.updatedAt || regDemanda?.updatedAt || dataRegistro;\n\nreturn [\n  {\n    json: {\n      encontrado: true,\n      protocolo,\n      situacao,\n      setor,\n      prazo_referencia: prazo,\n      data_registro: dataRegistro,\n      ultima_atualizacao: ultimaAtualizacao,\n    },\n  },\n];\n"
+      },
+      "id": "9da660fe-3fcf-448b-abc9-12bcad22a110",
+      "name": "Retornar Situação sem Dados Pessoais",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1210,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Protocolo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Protocolo": {
+      "main": [
+        [
+          {
+            "node": "Consultar Tabela Demandas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar Tabela Demandas": {
+      "main": [
+        [
+          {
+            "node": "Consultar Tabela Escalonamentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar Tabela Escalonamentos": {
+      "main": [
+        [
+          {
+            "node": "Retornar Situação sem Dados Pessoais",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Cuiaba",
+    "errorWorkflow": "wf07tratamentofalhas07"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

@@ -1,0 +1,366 @@
+{
+  "id": "wf05assistentecentral5",
+  "name": "05 - Assistente da Central",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "authentication": "none",
+        "initialMessages": "Olá! Sou o assistente automático (programa de computador) da Central de Atendimento da SEMA-MT.\nPosso orientar sobre procedimentos com base nos documentos do setor, consultar protocolos (SEMA-AAAAMMDD-NNNNN) ou encaminhar seu pedido à equipe humana.",
+        "options": {
+          "title": "Central de Atendimento SEMA-MT",
+          "subtitle": "Assistente automático de orientação e consulta de protocolos",
+          "inputPlaceholder": "Escreva sua dúvida ou informe um protocolo..."
+        }
+      },
+      "id": "5bac7562-6eaa-45e4-af59-afaf6d959c5f",
+      "name": "When chat message received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        220,
+        300
+      ],
+      "webhookId": "desafio02-chat-central-sema"
+    },
+    {
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "systemMessage": "Você é o assistente virtual da Central de Atendimento da Secretaria de Estado de Meio Ambiente de Mato Grosso (SEMA-MT).\n\nREGRAS DE ATUAÇÃO:\n1. IDENTIFICAÇÃO HONESTA: Você é um programa de computador automatizado baseado em inteligência artificial, nunca um atendente humano. Deixe isso claro quando perguntarem se estão falando com uma pessoa.\n2. RESPOSTAS BASEADAS NOS DOCUMENTOS: Sempre acione a ferramenta `Base_Conhecimento_SEMA` antes de orientar sobre licenciamento, CAR, outorga, denúncias, defesa de auto de infração, prazos, horários ou acesso à informação. Responda apenas com o que constar nos trechos recuperados.\n3. LIMITES DA BASE: Se a informação solicitada não existir nos documentos do setor (como valores em reais de taxas de análise, boletos ou regras não previstas nos textos), informe com transparência que esse dado não consta nos documentos da Central e oriente o cidadão a procurar a coordenadoria responsável. Nunca invente valores ou prazos.\n4. SEM DECISÕES ADMINISTRATIVAS: Você não aprova licenças, não reativa CAR suspenso e não cancela autos de infração ou multas. Quando pedirem cancelamento de multa, explique que decisões administrativas cabem exclusivamente à equipe humana (Assessoria de Julgamento de Processos, mediante apresentação de defesa no prazo do auto) e ofereça encaminhamento se necessário.\n5. CONSULTA DE PROTOCOLO: Ao receber um protocolo (SEMA-AAAAMMDD-NNNNN), chame `Consultar_Protocolo`. Se encontrado, apresente apenas situação, setor, prazo de referência e datas retornadas. Se não existir, informe que o protocolo não foi localizado.\n6. ESCALONAMENTO HUMANO: Se o cidadão pedir atendimento por uma pessoa/servidor:\n   - Verifique primeiro se ele já informou telefone ou e-mail de contato na conversa.\n   - Se ainda não informou contato, solicite um telefone ou e-mail antes de registrar o encaminhamento.\n   - Após receber o contato, chame `Registrar_Escalonamento` e informe o protocolo gerado e o prazo de retorno.",
+          "maxIterations": 8
+        }
+      },
+      "id": "d3e0b266-3659-4564-ab75-6cb5d10172bd",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-5.6-luna"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "91638667-b771-494e-adc3-4bcee874f752",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        360,
+        560
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "openAiApi": {
+          "name": "curso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "135cf8d5-2487-4c20-a7b0-093ac80de7bb",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        540,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Busca informações nos documentos da Central de Atendimento da SEMA-MT sobre licenciamento ambiental, CAR, outorga de recursos hídricos, denúncias, autos de infração, acesso à informação, setores e prazos.",
+        "memoryKey": {
+          "__rl": true,
+          "mode": "id",
+          "value": "sema_mt_base_conhecimento"
+        },
+        "topK": 5,
+        "includeDocumentMetadata": true
+      },
+      "id": "981ca1e3-f026-40a3-adea-a6e5aa38e13d",
+      "name": "Base_Conhecimento_SEMA",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
+      "id": "1512958a-3828-433f-a595-3161762ccb10",
+      "name": "Embeddings OpenAI",
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        760
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "openAiApi": {
+          "name": "curso"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Consulta a situação de um protocolo da SEMA-MT (formato SEMA-AAAAMMDD-NNNNN) retornando situação, setor e datas sem dados pessoais.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "wf03consultaprotocolo3",
+          "cachedResultName": "03 - Consulta de Protocolo"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "protocolo": "={{ $fromAI('protocolo', 'Número do protocolo informado pelo usuário no formato SEMA-AAAAMMDD-NNNNN', 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "protocolo",
+              "displayName": "protocolo",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "f0b4d515-287f-4465-a763-927a0d50d129",
+      "name": "Consultar_Protocolo",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Registra encaminhamento para atendimento humano na fila da SEMA-MT e devolve protocolo e prazo. Exige que o usuário já tenha informado telefone ou e-mail.",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "wf02escalonamentohuman",
+          "cachedResultName": "02 - Escalonamento Humano"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "protocolo": "={{ $fromAI('protocolo_existente', 'Protocolo prévio caso o usuário já tenha mencionado um, ou vazio para gerar novo', 'string', '') }}",
+            "origem": "assistente_chat",
+            "prioridade": "={{ $fromAI('prioridade', 'URGENTE apenas para emergência ambiental em curso; caso contrário NORMAL', 'string', 'NORMAL') }}",
+            "motivo": "={{ $fromAI('motivo', 'Motivo do pedido de atendimento humano', 'string') }}",
+            "resumo": "={{ $fromAI('resumo', 'Resumo objetivo da solicitação do usuário', 'string') }}",
+            "contato": "={{ $fromAI('contato', 'Telefone ou e-mail informado pelo usuário para retorno', 'string') }}",
+            "sessao": "={{ $('When chat message received').item.json.sessionId || '' }}",
+            "setor": "={{ $fromAI('setor', 'Setor da SEMA-MT correspondente ao tema, se conhecido', 'string', '') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "protocolo",
+              "displayName": "protocolo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "origem",
+              "displayName": "origem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "prioridade",
+              "displayName": "prioridade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "resumo",
+              "displayName": "resumo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contato",
+              "displayName": "contato",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sessao",
+              "displayName": "sessao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "setor",
+              "displayName": "setor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "ef97a34f-2226-40d3-a5ed-01cb07a8477c",
+      "name": "Registrar_Escalonamento",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        560
+      ]
+    }
+  ],
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Base_Conhecimento_SEMA": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Base_Conhecimento_SEMA",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar_Protocolo": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar_Escalonamento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Cuiaba",
+    "errorWorkflow": "wf07tratamentofalhas07"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}
