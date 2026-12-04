@@ -1,0 +1,17 @@
+services:
+  n8n:
+    image: n8nio/n8n:2.42.5
+    container_name: desafio02-sema-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=America/Cuiaba
+      - TZ=America/Cuiaba
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ${USERPROFILE:-${HOME}}/.n8n-files:/home/node/.n8n-files
+
+volumes:
+  n8n_data:
