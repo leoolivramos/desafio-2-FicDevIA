@@ -1,10 +1,18 @@
 {
-  "id": "wf06relatoriodiario006",
+  "id": "c9smErUqFqa9ga0t",
   "name": "06 - Relatório Diário",
   "active": true,
   "isArchived": false,
   "nodes": [
     {
+      "id": "4a1b16cc-520c-46fc-a3b2-0cc05c93b80b",
+      "name": "Schedule Trigger 18h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        200,
+        220
+      ],
       "parameters": {
         "rule": {
           "interval": [
@@ -15,18 +23,9 @@
             }
           ]
         }
-      },
-      "id": "4a1b16cc-520c-46fc-a3b2-0cc05c93b80b",
-      "name": "Schedule Trigger 18h",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "typeVersion": 1.4,
-      "position": [
-        200,
-        220
-      ]
+      }
     },
     {
-      "parameters": {},
       "id": "f0422d70-aba0-4c2b-a509-156cde2e6297",
       "name": "Executar Sob Demanda",
       "type": "n8n-nodes-base.manualTrigger",
@@ -34,9 +33,20 @@
       "position": [
         200,
         420
-      ]
+      ],
+      "parameters": {}
     },
     {
+      "id": "87b80050-ad2f-4a37-a144-2ea075fd5d6c",
+      "name": "Ler Demandas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        460,
+        320
+      ],
       "parameters": {
         "resource": "row",
         "operation": "get",
@@ -46,19 +56,19 @@
           "value": "demandas"
         },
         "returnAll": true
-      },
-      "id": "87b80050-ad2f-4a37-a144-2ea075fd5d6c",
-      "name": "Ler Demandas",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        460,
-        320
-      ],
-      "alwaysOutputData": true,
-      "executeOnce": true
+      }
     },
     {
+      "id": "d5615acc-5b90-4dab-a213-1620f28ee9b9",
+      "name": "Ler Escalonamentos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        700,
+        320
+      ],
       "parameters": {
         "resource": "row",
         "operation": "get",
@@ -68,19 +78,19 @@
           "value": "escalonamentos"
         },
         "returnAll": true
-      },
-      "id": "d5615acc-5b90-4dab-a213-1620f28ee9b9",
-      "name": "Ler Escalonamentos",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        700,
-        320
-      ],
-      "alwaysOutputData": true,
-      "executeOnce": true
+      }
     },
     {
+      "id": "3ae44c36-292c-4638-a166-a5d5b8d8941b",
+      "name": "Ler Falhas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        940,
+        320
+      ],
       "parameters": {
         "resource": "row",
         "operation": "get",
@@ -90,24 +100,9 @@
           "value": "falhas"
         },
         "returnAll": true
-      },
-      "id": "3ae44c36-292c-4638-a166-a5d5b8d8941b",
-      "name": "Ler Falhas",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        940,
-        320
-      ],
-      "alwaysOutputData": true,
-      "executeOnce": true
+      }
     },
     {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Apura todos os indicadores das últimas 24 horas no fuso America/Cuiaba.\n// Todas as contagens, somas e médias são calculadas aqui em código; o modelo\n// redige apenas um parágrafo comentando os números já fechados.\n\nconst agora = DateTime.now().setZone('America/Cuiaba');\nconst corte24h = agora.minus({ hours: 24 });\nconst dataArquivo = agora.toFormat('yyyy-LL-dd');\nconst dataHoraLegivel = agora.toFormat('dd/LL/yyyy HH:mm:ss');\n\nfunction noPeriodo(tsPrincipal, tsFallback) {\n  const valor = tsPrincipal || tsFallback;\n  if (!valor) return true;\n  const dt = DateTime.fromISO(String(valor));\n  return dt.isValid ? dt >= corte24h : true;\n}\n\nconst demandas = $('Ler Demandas').all()\n  .map(i => i.json)\n  .filter(d => d && d.protocolo && noPeriodo(d.registrado_em, d.createdAt));\n\nconst escalonamentos = $('Ler Escalonamentos').all()\n  .map(i => i.json)\n  .filter(e => e && e.protocolo && noPeriodo(e.registrado_em, e.createdAt));\n\nconst falhas = $('Ler Falhas').all()\n  .map(i => i.json)\n  .filter(f => f && f.workflow_nome && noPeriodo(f.horario, f.createdAt));\n\nconst contagemCategoria = {};\nconst contagemPrioridade = {};\nconst contagemSituacao = {};\n\nlet tokensEntrada = 0;\nlet tokensSaida = 0;\nlet tokensTotal = 0;\n\nfor (const d of demandas) {\n  const cat = d.categoria || 'SEM_CATEGORIA';\n  const pri = d.prioridade || 'SEM_PRIORIDADE';\n  const sit = d.situacao || 'SEM_SITUACAO';\n  contagemCategoria[cat] = (contagemCategoria[cat] || 0) + 1;\n  contagemPrioridade[pri] = (contagemPrioridade[pri] || 0) + 1;\n  contagemSituacao[sit] = (contagemSituacao[sit] || 0) + 1;\n\n  tokensEntrada += Number(d.tokens_entrada || 0);\n  tokensSaida += Number(d.tokens_saida || 0);\n  tokensTotal += Number(d.tokens_total || 0);\n}\n\nconst totalDemandas = demandas.length;\nconst mediaTokens = totalDemandas > 0\n  ? Math.round((tokensTotal / totalDemandas) * 10) / 10\n  : 0;\n\nconst retidas = demandas.filter(d => d.revisao_resultado === 'RETIDA' || Boolean(d.texto_retido));\n\nfunction tabelaSimples(cabecalho, obj) {\n  const pares = Object.entries(obj).sort((a, b) => b[1] - a[1]);\n  if (pares.length === 0) return '_Sem registros nas últimas 24 horas._';\n  return [\n    `| ${cabecalho} | Quantidade |`,\n    '| --- | ---: |',\n    ...pares.map(([chave, qtd]) => `| ${chave} | ${qtd} |`),\n  ].join('\\n');\n}\n\nconst mdCategorias = tabelaSimples('Categoria', contagemCategoria);\nconst mdPrioridades = tabelaSimples('Prioridade', contagemPrioridade);\nconst mdSituacoes = tabelaSimples('Situação', contagemSituacao);\n\nconst mdEscalonados = escalonamentos.length === 0\n  ? '_Nenhum caso encaminhado para atendimento humano no período._'\n  : [\n      '| Protocolo | Origem | Prioridade | Setor | Motivo |',\n      '| --- | --- | --- | --- | --- |',\n      ...escalonamentos.map(e =>\n        `| ${e.protocolo} | ${e.origem || '-'} | ${e.prioridade || '-'} | ${e.setor || '-'} | ${String(e.motivo || '-').replace(/\\|/g, '/')} |`\n      ),\n    ].join('\\n');\n\nconst mdRetidas = retidas.length === 0\n  ? '_Nenhuma resposta retida pela revisão no período._'\n  : [\n      '| Protocolo | Categoria | Observação da Revisão |',\n      '| --- | --- | --- |',\n      ...retidas.map(r =>\n        `| ${r.protocolo} | ${r.categoria} | ${String(r.revisao_problemas || 'Retida preventivamente').replace(/\\|/g, '/')} |`\n      ),\n    ].join('\\n');\n\nconst mdFalhas = falhas.length === 0\n  ? '_Nenhuma falha registrada no período._'\n  : [\n      '| Horário | Workflow | Nó | Execução | Erro |',\n      '| --- | --- | --- | --- | --- |',\n      ...falhas.map(f =>\n        `| ${f.horario || '-'} | ${f.workflow_nome} | ${f.no_erro || '-'} | ${f.execucao_id || '-'} | ${String(f.mensagem_erro || '-').replace(/\\n/g, ' ').replace(/\\|/g, '/').slice(0, 140)} |`\n      ),\n    ].join('\\n');\n\nconst dadosParaSintese = {\n  data: dataArquivo,\n  total_demandas: totalDemandas,\n  por_categoria: contagemCategoria,\n  por_prioridade: contagemPrioridade,\n  por_situacao: contagemSituacao,\n  casos_escalonados: escalonamentos.length,\n  respostas_retidas: retidas.length,\n  falhas_registradas: falhas.length,\n  tokens_total_demandas: tokensTotal,\n  media_tokens_por_demanda: mediaTokens,\n};\n\nreturn [\n  {\n    json: {\n      data_arquivo: dataArquivo,\n      gerado_em: dataHoraLegivel,\n      nome_arquivo: `relatorio-${dataArquivo}.md`,\n      total_demandas: totalDemandas,\n      total_escalonados: escalonamentos.length,\n      total_retidas: retidas.length,\n      total_falhas: falhas.length,\n      tokens_entrada: tokensEntrada,\n      tokens_saida: tokensSaida,\n      tokens_total: tokensTotal,\n      media_tokens: mediaTokens,\n      md_categorias: mdCategorias,\n      md_prioridades: mdPrioridades,\n      md_situacoes: mdSituacoes,\n      md_escalonados: mdEscalonados,\n      md_retidas: mdRetidas,\n      md_falhas: mdFalhas,\n      dados_sintese_json: JSON.stringify(dadosParaSintese, null, 2),\n    },\n  },\n];\n"
-      },
       "id": "34e4299d-5648-47d7-a268-938532c0f08e",
       "name": "Calcular Indicadores das Últimas 24h",
       "type": "n8n-nodes-base.code",
@@ -115,9 +110,25 @@
       "position": [
         1200,
         320
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Apura todos os indicadores das últimas 24 horas no fuso America/Cuiaba.\n// Todas as contagens, somas e médias são calculadas aqui em código; o modelo\n// redige apenas um parágrafo comentando os números já fechados.\n\nconst agora = DateTime.now().setZone('America/Cuiaba');\nconst corte24h = agora.minus({ hours: 24 });\nconst dataArquivo = agora.toFormat('yyyy-LL-dd');\nconst dataHoraLegivel = agora.toFormat('dd/LL/yyyy HH:mm:ss');\n\nfunction noPeriodo(tsPrincipal, tsFallback) {\n  const valor = tsPrincipal || tsFallback;\n  if (!valor) return true;\n  const dt = DateTime.fromISO(String(valor));\n  return dt.isValid ? dt >= corte24h : true;\n}\n\nconst demandas = $('Ler Demandas').all()\n  .map(i => i.json)\n  .filter(d => d && d.protocolo && noPeriodo(d.registrado_em, d.createdAt));\n\nconst escalonamentos = $('Ler Escalonamentos').all()\n  .map(i => i.json)\n  .filter(e => e && e.protocolo && noPeriodo(e.registrado_em, e.createdAt));\n\nconst falhas = $('Ler Falhas').all()\n  .map(i => i.json)\n  .filter(f => f && f.workflow_nome && noPeriodo(f.horario, f.createdAt));\n\nconst contagemCategoria = {};\nconst contagemPrioridade = {};\nconst contagemSituacao = {};\n\nlet tokensEntrada = 0;\nlet tokensSaida = 0;\nlet tokensTotal = 0;\n\nfor (const d of demandas) {\n  const cat = d.categoria || 'SEM_CATEGORIA';\n  const pri = d.prioridade || 'SEM_PRIORIDADE';\n  const sit = d.situacao || 'SEM_SITUACAO';\n  contagemCategoria[cat] = (contagemCategoria[cat] || 0) + 1;\n  contagemPrioridade[pri] = (contagemPrioridade[pri] || 0) + 1;\n  contagemSituacao[sit] = (contagemSituacao[sit] || 0) + 1;\n\n  tokensEntrada += Number(d.tokens_entrada || 0);\n  tokensSaida += Number(d.tokens_saida || 0);\n  tokensTotal += Number(d.tokens_total || 0);\n}\n\nconst totalDemandas = demandas.length;\nconst mediaTokens = totalDemandas > 0\n  ? Math.round((tokensTotal / totalDemandas) * 10) / 10\n  : 0;\n\nconst retidas = demandas.filter(d => d.revisao_resultado === 'RETIDA' || Boolean(d.texto_retido));\n\nfunction tabelaSimples(cabecalho, obj) {\n  const pares = Object.entries(obj).sort((a, b) => b[1] - a[1]);\n  if (pares.length === 0) return '_Sem registros nas últimas 24 horas._';\n  return [\n    `| ${cabecalho} | Quantidade |`,\n    '| --- | ---: |',\n    ...pares.map(([chave, qtd]) => `| ${chave} | ${qtd} |`),\n  ].join('\\n');\n}\n\nconst mdCategorias = tabelaSimples('Categoria', contagemCategoria);\nconst mdPrioridades = tabelaSimples('Prioridade', contagemPrioridade);\nconst mdSituacoes = tabelaSimples('Situação', contagemSituacao);\n\nconst mdEscalonados = escalonamentos.length === 0\n  ? '_Nenhum caso encaminhado para atendimento humano no período._'\n  : [\n      '| Protocolo | Origem | Prioridade | Setor | Motivo |',\n      '| --- | --- | --- | --- | --- |',\n      ...escalonamentos.map(e =>\n        `| ${e.protocolo} | ${e.origem || '-'} | ${e.prioridade || '-'} | ${e.setor || '-'} | ${String(e.motivo || '-').replace(/\\|/g, '/')} |`\n      ),\n    ].join('\\n');\n\nconst mdRetidas = retidas.length === 0\n  ? '_Nenhuma resposta retida pela revisão no período._'\n  : [\n      '| Protocolo | Categoria | Observação da Revisão |',\n      '| --- | --- | --- |',\n      ...retidas.map(r =>\n        `| ${r.protocolo} | ${r.categoria} | ${String(r.revisao_problemas || 'Retida preventivamente').replace(/\\|/g, '/')} |`\n      ),\n    ].join('\\n');\n\nconst mdFalhas = falhas.length === 0\n  ? '_Nenhuma falha registrada no período._'\n  : [\n      '| Horário | Workflow | Nó | Execução | Erro |',\n      '| --- | --- | --- | --- | --- |',\n      ...falhas.map(f =>\n        `| ${f.horario || '-'} | ${f.workflow_nome} | ${f.no_erro || '-'} | ${f.execucao_id || '-'} | ${String(f.mensagem_erro || '-').replace(/\\n/g, ' ').replace(/\\|/g, '/').slice(0, 140)} |`\n      ),\n    ].join('\\n');\n\nconst dadosParaSintese = {\n  data: dataArquivo,\n  total_demandas: totalDemandas,\n  por_categoria: contagemCategoria,\n  por_prioridade: contagemPrioridade,\n  por_situacao: contagemSituacao,\n  casos_escalonados: escalonamentos.length,\n  respostas_retidas: retidas.length,\n  falhas_registradas: falhas.length,\n  tokens_total_demandas: tokensTotal,\n  media_tokens_por_demanda: mediaTokens,\n};\n\nreturn [\n  {\n    json: {\n      data_arquivo: dataArquivo,\n      gerado_em: dataHoraLegivel,\n      nome_arquivo: `relatorio-${dataArquivo}.md`,\n      total_demandas: totalDemandas,\n      total_escalonados: escalonamentos.length,\n      total_retidas: retidas.length,\n      total_falhas: falhas.length,\n      tokens_entrada: tokensEntrada,\n      tokens_saida: tokensSaida,\n      tokens_total: tokensTotal,\n      media_tokens: mediaTokens,\n      md_categorias: mdCategorias,\n      md_prioridades: mdPrioridades,\n      md_situacoes: mdSituacoes,\n      md_escalonados: mdEscalonados,\n      md_retidas: mdRetidas,\n      md_falhas: mdFalhas,\n      dados_sintese_json: JSON.stringify(dadosParaSintese, null, 2),\n    },\n  },\n];\n"
+      }
     },
     {
+      "id": "01531626-7b33-4129-a785-5af585c5de17",
+      "name": "Gerar Parágrafo de Síntese",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "position": [
+        1460,
+        320
+      ],
       "parameters": {
         "resource": "text",
         "operation": "response",
@@ -145,17 +156,6 @@
           "temperature": 0.2
         }
       },
-      "id": "01531626-7b33-4129-a785-5af585c5de17",
-      "name": "Gerar Parágrafo de Síntese",
-      "type": "@n8n/n8n-nodes-langchain.openAi",
-      "typeVersion": 2.3,
-      "position": [
-        1460,
-        320
-      ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
       "credentials": {
         "openAiApi": {
           "name": "curso"
@@ -163,11 +163,6 @@
       }
     },
     {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Junta o parágrafo de síntese com as tabelas calculadas pelo nó Code anterior.\nconst ind = $('Calcular Indicadores das Últimas 24h').first().json;\nconst resp = $input.first().json;\n\nlet sintese = '';\nif (Array.isArray(resp.output)) {\n  const msg = resp.output.find(i => i.type === 'message');\n  const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n  if (c) sintese = String(c.text || '').trim();\n} else if (resp.choices?.[0]?.message?.content) {\n  sintese = String(resp.choices[0].message.content).trim();\n}\n\nconst u = resp.usage || {};\nconst tokensRelatorio = Number(u.input_tokens ?? u.prompt_tokens ?? 0) + Number(u.output_tokens ?? u.completion_tokens ?? 0);\n\nconst conteudo_markdown = `# Relatório Diário da Central de Demandas Ambientais — SEMA-MT\n\n- **Data de referência:** ${ind.data_arquivo}\n- **Horário de fechamento:** ${ind.gerado_em} (\\`America/Cuiaba\\`)\n- **Período:** Últimas 24 horas\n\n## Síntese do Dia\n\n${sintese}\n\n## Resumo Geral e Consumo de Tokens\n\n| Métrica | Valor |\n| --- | ---: |\n| Demandas válidas registradas | ${ind.total_demandas} |\n| Casos encaminhados à equipe humana | ${ind.total_escalonados} |\n| Respostas retidas para revisão humana | ${ind.total_retidas} |\n| Falhas registradas nos workflows | ${ind.total_falhas} |\n| Tokens de entrada (demandas) | ${ind.tokens_entrada} |\n| Tokens de saída (demandas) | ${ind.tokens_saida} |\n| **Total de tokens nas demandas** | **${ind.tokens_total}** |\n| **Média de tokens por demanda** | **${ind.media_tokens}** |\n| Tokens gastos na síntese deste relatório | ${tokensRelatorio} |\n\n## Demandas por Categoria\n\n${ind.md_categorias}\n\n## Demandas por Prioridade\n\n${ind.md_prioridades}\n\n## Demandas por Situação\n\n${ind.md_situacoes}\n\n## Casos Encaminhados à Equipe Humana\n\n${ind.md_escalonados}\n\n## Respostas Retidas para Revisão\n\n${ind.md_retidas}\n\n## Falhas Registradas no Período\n\n${ind.md_falhas}\n`;\n\nreturn [\n  {\n    json: {\n      nome_arquivo: ind.nome_arquivo,\n      conteudo_markdown,\n    },\n  },\n];\n"
-      },
       "id": "3a01e1b1-8a5f-44f0-a8ce-9b8942583bf1",
       "name": "Compor Arquivo Markdown",
       "type": "n8n-nodes-base.code",
@@ -175,9 +170,22 @@
       "position": [
         1720,
         320
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Junta o parágrafo de síntese com as tabelas calculadas pelo nó Code anterior.\nconst ind = $('Calcular Indicadores das Últimas 24h').first().json;\nconst resp = $input.first().json;\n\nlet sintese = '';\nif (Array.isArray(resp.output)) {\n  const msg = resp.output.find(i => i.type === 'message');\n  const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n  if (c) sintese = String(c.text || '').trim();\n} else if (resp.choices?.[0]?.message?.content) {\n  sintese = String(resp.choices[0].message.content).trim();\n}\n\nconst u = resp.usage || {};\nconst tokensRelatorio = Number(u.input_tokens ?? u.prompt_tokens ?? 0) + Number(u.output_tokens ?? u.completion_tokens ?? 0);\n\nconst conteudo_markdown = `# Relatório Diário da Central de Demandas Ambientais — SEMA-MT\n\n- **Data de referência:** ${ind.data_arquivo}\n- **Horário de fechamento:** ${ind.gerado_em} (\\`America/Cuiaba\\`)\n- **Período:** Últimas 24 horas\n\n## Síntese do Dia\n\n${sintese}\n\n## Resumo Geral e Consumo de Tokens\n\n| Métrica | Valor |\n| --- | ---: |\n| Demandas válidas registradas | ${ind.total_demandas} |\n| Casos encaminhados à equipe humana | ${ind.total_escalonados} |\n| Respostas retidas para revisão humana | ${ind.total_retidas} |\n| Falhas registradas nos workflows | ${ind.total_falhas} |\n| Tokens de entrada (demandas) | ${ind.tokens_entrada} |\n| Tokens de saída (demandas) | ${ind.tokens_saida} |\n| **Total de tokens nas demandas** | **${ind.tokens_total}** |\n| **Média de tokens por demanda** | **${ind.media_tokens}** |\n| Tokens gastos na síntese deste relatório | ${tokensRelatorio} |\n\n## Demandas por Categoria\n\n${ind.md_categorias}\n\n## Demandas por Prioridade\n\n${ind.md_prioridades}\n\n## Demandas por Situação\n\n${ind.md_situacoes}\n\n## Casos Encaminhados à Equipe Humana\n\n${ind.md_escalonados}\n\n## Respostas Retidas para Revisão\n\n${ind.md_retidas}\n\n## Falhas Registradas no Período\n\n${ind.md_falhas}\n`;\n\nreturn [\n  {\n    json: {\n      nome_arquivo: ind.nome_arquivo,\n      conteudo_markdown,\n    },\n  },\n];\n"
+      }
     },
     {
+      "id": "640de2f0-3ab6-4208-adca-c8b5c3d38532",
+      "name": "Convert to File",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        320
+      ],
       "parameters": {
         "operation": "toText",
         "sourceProperty": "conteudo_markdown",
@@ -186,23 +194,9 @@
           "encoding": "utf8",
           "fileName": "={{ $json.nome_arquivo }}"
         }
-      },
-      "id": "640de2f0-3ab6-4208-adca-c8b5c3d38532",
-      "name": "Convert to File",
-      "type": "n8n-nodes-base.convertToFile",
-      "typeVersion": 1.1,
-      "position": [
-        1980,
-        320
-      ]
+      }
     },
     {
-      "parameters": {
-        "operation": "write",
-        "fileName": "=/home/node/.n8n-files/desafio02/relatorios/{{ $('Compor Arquivo Markdown').item.json.nome_arquivo }}",
-        "dataPropertyName": "data",
-        "options": {}
-      },
       "id": "726aea94-6c7d-416c-a096-0d0dfe330094",
       "name": "Gravar Relatório em Disco",
       "type": "n8n-nodes-base.readWriteFile",
@@ -210,7 +204,13 @@
       "position": [
         2240,
         320
-      ]
+      ],
+      "parameters": {
+        "operation": "write",
+        "fileName": "=/home/node/.n8n-files/desafio02/relatorios/{{ $('Compor Arquivo Markdown').item.json.nome_arquivo }}",
+        "dataPropertyName": "data",
+        "options": {}
+      }
     }
   ],
   "connections": {
@@ -315,11 +315,12 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
+    "errorWorkflow": "esO8VzuR7K4MJMAW",
     "timezone": "America/Cuiaba",
-    "errorWorkflow": "wf07tratamentofalhas07"
+    "executionOrder": "v1"
   },
   "pinData": {},
+  "versionId": "7c1a5c42-32d7-482d-997b-363831ad5294",
   "meta": {
     "templateCredsSetupCompleted": true
   },

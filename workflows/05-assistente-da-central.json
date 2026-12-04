@@ -1,10 +1,19 @@
 {
-  "id": "wf05assistentecentral5",
+  "id": "lpxpElnyQEXi7agj",
   "name": "05 - Assistente da Central",
   "active": true,
   "isArchived": false,
   "nodes": [
     {
+      "id": "5bac7562-6eaa-45e4-af59-afaf6d959c5f",
+      "name": "When chat message received",
+      "webhookId": "desafio02-chat-central-sema",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        220,
+        300
+      ],
       "parameters": {
         "public": true,
         "mode": "hostedChat",
@@ -15,25 +24,9 @@
           "subtitle": "Assistente automático de orientação e consulta de protocolos",
           "inputPlaceholder": "Escreva sua dúvida ou informe um protocolo..."
         }
-      },
-      "id": "5bac7562-6eaa-45e4-af59-afaf6d959c5f",
-      "name": "When chat message received",
-      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
-      "typeVersion": 1.5,
-      "position": [
-        220,
-        300
-      ],
-      "webhookId": "desafio02-chat-central-sema"
+      }
     },
     {
-      "parameters": {
-        "promptType": "auto",
-        "options": {
-          "systemMessage": "Você é o assistente virtual da Central de Atendimento da Secretaria de Estado de Meio Ambiente de Mato Grosso (SEMA-MT).\n\nREGRAS DE ATUAÇÃO:\n1. IDENTIFICAÇÃO HONESTA: Você é um programa de computador automatizado baseado em inteligência artificial, nunca um atendente humano. Deixe isso claro quando perguntarem se estão falando com uma pessoa.\n2. RESPOSTAS BASEADAS NOS DOCUMENTOS: Sempre acione a ferramenta `Base_Conhecimento_SEMA` antes de orientar sobre licenciamento, CAR, outorga, denúncias, defesa de auto de infração, prazos, horários ou acesso à informação. Responda apenas com o que constar nos trechos recuperados.\n3. LIMITES DA BASE: Se a informação solicitada não existir nos documentos do setor (como valores em reais de taxas de análise, boletos ou regras não previstas nos textos), informe com transparência que esse dado não consta nos documentos da Central e oriente o cidadão a procurar a coordenadoria responsável. Nunca invente valores ou prazos.\n4. SEM DECISÕES ADMINISTRATIVAS: Você não aprova licenças, não reativa CAR suspenso e não cancela autos de infração ou multas. Quando pedirem cancelamento de multa, explique que decisões administrativas cabem exclusivamente à equipe humana (Assessoria de Julgamento de Processos, mediante apresentação de defesa no prazo do auto) e ofereça encaminhamento se necessário.\n5. CONSULTA DE PROTOCOLO: Ao receber um protocolo (SEMA-AAAAMMDD-NNNNN), chame `Consultar_Protocolo`. Se encontrado, apresente apenas situação, setor, prazo de referência e datas retornadas. Se não existir, informe que o protocolo não foi localizado.\n6. ESCALONAMENTO HUMANO: Se o cidadão pedir atendimento por uma pessoa/servidor:\n   - Verifique primeiro se ele já informou telefone ou e-mail de contato na conversa.\n   - Se ainda não informou contato, solicite um telefone ou e-mail antes de registrar o encaminhamento.\n   - Após receber o contato, chame `Registrar_Escalonamento` e informe o protocolo gerado e o prazo de retorno.",
-          "maxIterations": 8
-        }
-      },
       "id": "d3e0b266-3659-4564-ab75-6cb5d10172bd",
       "name": "AI Agent",
       "type": "@n8n/n8n-nodes-langchain.agent",
@@ -41,9 +34,27 @@
       "position": [
         560,
         300
-      ]
+      ],
+      "parameters": {
+        "promptType": "auto",
+        "options": {
+          "systemMessage": "Você é o assistente virtual da Central de Atendimento da Secretaria de Estado de Meio Ambiente de Mato Grosso (SEMA-MT).\n\nREGRAS DE ATUAÇÃO:\n1. IDENTIFICAÇÃO HONESTA: Você é um programa de computador automatizado baseado em inteligência artificial, nunca um atendente humano. Deixe isso claro quando perguntarem se estão falando com uma pessoa.\n2. RESPOSTAS BASEADAS NOS DOCUMENTOS: Sempre acione a ferramenta `Base_Conhecimento_SEMA` antes de orientar sobre licenciamento, CAR, outorga, denúncias, defesa de auto de infração, prazos, horários ou acesso à informação. Responda apenas com o que constar nos trechos recuperados.\n3. LIMITES DA BASE: Se a informação solicitada não existir nos documentos do setor (como valores em reais de taxas de análise, boletos ou regras não previstas nos textos), informe com transparência que esse dado não consta nos documentos da Central e oriente o cidadão a procurar a coordenadoria responsável. Nunca invente valores ou prazos.\n4. SEM DECISÕES ADMINISTRATIVAS: Você não aprova licenças, não reativa CAR suspenso e não cancela autos de infração ou multas. Quando pedirem cancelamento de multa, explique que decisões administrativas cabem exclusivamente à equipe humana (Assessoria de Julgamento de Processos, mediante apresentação de defesa no prazo do auto) e ofereça encaminhamento se necessário.\n5. CONSULTA DE PROTOCOLO: Ao receber um protocolo (SEMA-AAAAMMDD-NNNNN), chame `Consultar_Protocolo`. Se encontrado, apresente apenas situação, setor, prazo de referência e datas retornadas. Se não existir, informe que o protocolo não foi localizado.\n6. ESCALONAMENTO HUMANO: Se o cidadão pedir atendimento por uma pessoa/servidor:\n   - Verifique primeiro se ele já informou telefone ou e-mail de contato na conversa.\n   - Se ainda não informou contato, solicite um telefone ou e-mail antes de registrar o encaminhamento.\n   - Após receber o contato, chame `Registrar_Escalonamento` e informe o protocolo gerado e o prazo de retorno.",
+          "maxIterations": 8
+        }
+      }
     },
     {
+      "id": "91638667-b771-494e-adc3-4bcee874f752",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "position": [
+        360,
+        560
+      ],
       "parameters": {
         "model": {
           "__rl": true,
@@ -54,17 +65,6 @@
           "temperature": 0.2
         }
       },
-      "id": "91638667-b771-494e-adc3-4bcee874f752",
-      "name": "OpenAI Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.3,
-      "position": [
-        360,
-        560
-      ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
       "credentials": {
         "openAiApi": {
           "name": "curso"
@@ -72,9 +72,6 @@
       }
     },
     {
-      "parameters": {
-        "contextWindowLength": 10
-      },
       "id": "135cf8d5-2487-4c20-a7b0-093ac80de7bb",
       "name": "Simple Memory",
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
@@ -82,9 +79,20 @@
       "position": [
         540,
         560
-      ]
+      ],
+      "parameters": {
+        "contextWindowLength": 10
+      }
     },
     {
+      "id": "981ca1e3-f026-40a3-adea-a6e5aa38e13d",
+      "name": "Base_Conhecimento_SEMA",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        720,
+        560
+      ],
       "parameters": {
         "mode": "retrieve-as-tool",
         "toolDescription": "Busca informações nos documentos da Central de Atendimento da SEMA-MT sobre licenciamento ambiental, CAR, outorga de recursos hídricos, denúncias, autos de infração, acesso à informação, setores e prazos.",
@@ -95,32 +103,24 @@
         },
         "topK": 5,
         "includeDocumentMetadata": true
-      },
-      "id": "981ca1e3-f026-40a3-adea-a6e5aa38e13d",
-      "name": "Base_Conhecimento_SEMA",
-      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
-      "typeVersion": 1.3,
-      "position": [
-        720,
-        560
-      ]
+      }
     },
     {
-      "parameters": {
-        "model": "text-embedding-3-small",
-        "options": {}
-      },
       "id": "1512958a-3828-433f-a595-3161762ccb10",
       "name": "Embeddings OpenAI",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "position": [
         720,
         760
       ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
       "credentials": {
         "openAiApi": {
           "name": "curso"
@@ -128,13 +128,21 @@
       }
     },
     {
+      "id": "f0b4d515-287f-4465-a763-927a0d50d129",
+      "name": "Consultar_Protocolo",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        560
+      ],
       "parameters": {
         "description": "Consulta a situação de um protocolo da SEMA-MT (formato SEMA-AAAAMMDD-NNNNN) retornando situação, setor e datas sem dados pessoais.",
         "source": "database",
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "wf03consultaprotocolo3",
+          "value": "pD6fCUwL7OgC8HKA",
           "cachedResultName": "03 - Consulta de Protocolo"
         },
         "workflowInputs": {
@@ -155,24 +163,24 @@
             }
           ]
         }
-      },
-      "id": "f0b4d515-287f-4465-a763-927a0d50d129",
-      "name": "Consultar_Protocolo",
+      }
+    },
+    {
+      "id": "ef97a34f-2226-40d3-a5ed-01cb07a8477c",
+      "name": "Registrar_Escalonamento",
       "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
       "typeVersion": 2.2,
       "position": [
-        920,
+        1120,
         560
-      ]
-    },
-    {
+      ],
       "parameters": {
         "description": "Registra encaminhamento para atendimento humano na fila da SEMA-MT e devolve protocolo e prazo. Exige que o usuário já tenha informado telefone ou e-mail.",
         "source": "database",
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "wf02escalonamentohuman",
+          "value": "sNQ2TRCRQMTYtFR1",
           "cachedResultName": "02 - Escalonamento Humano"
         },
         "workflowInputs": {
@@ -263,15 +271,7 @@
             }
           ]
         }
-      },
-      "id": "ef97a34f-2226-40d3-a5ed-01cb07a8477c",
-      "name": "Registrar_Escalonamento",
-      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
-      "typeVersion": 2.2,
-      "position": [
-        1120,
-        560
-      ]
+      }
     }
   ],
   "connections": {
@@ -354,11 +354,12 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
+    "errorWorkflow": "esO8VzuR7K4MJMAW",
     "timezone": "America/Cuiaba",
-    "errorWorkflow": "wf07tratamentofalhas07"
+    "executionOrder": "v1"
   },
   "pinData": {},
+  "versionId": "29f317a0-fe4a-4232-ae16-b1220a9a8065",
   "meta": {
     "templateCredsSetupCompleted": true
   },

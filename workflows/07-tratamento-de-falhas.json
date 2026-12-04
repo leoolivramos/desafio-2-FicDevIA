@@ -1,11 +1,10 @@
 {
-  "id": "wf07tratamentofalhas07",
+  "id": "esO8VzuR7K4MJMAW",
   "name": "07 - Tratamento de Falhas",
   "active": true,
   "isArchived": false,
   "nodes": [
     {
-      "parameters": {},
       "id": "5f872b50-77b3-4267-a21f-ddfeae197f6c",
       "name": "Error Trigger",
       "type": "n8n-nodes-base.errorTrigger",
@@ -13,9 +12,18 @@
       "position": [
         240,
         300
-      ]
+      ],
+      "parameters": {}
     },
     {
+      "id": "4489f064-7a69-4d0d-a00a-5ed80eeb78c5",
+      "name": "Organizar Dados do Erro",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        500,
+        300
+      ],
       "parameters": {
         "mode": "manual",
         "duplicateItem": false,
@@ -54,17 +62,17 @@
           ]
         },
         "options": {}
-      },
-      "id": "4489f064-7a69-4d0d-a00a-5ed80eeb78c5",
-      "name": "Organizar Dados do Erro",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        500,
-        300
-      ]
+      }
     },
     {
+      "id": "b7b6fb1b-5608-4839-a3c3-4a81ffae629c",
+      "name": "Registrar Falha na Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        760,
+        300
+      ],
       "parameters": {
         "resource": "row",
         "operation": "insert",
@@ -137,15 +145,7 @@
           ]
         },
         "options": {}
-      },
-      "id": "b7b6fb1b-5608-4839-a3c3-4a81ffae629c",
-      "name": "Registrar Falha na Data Table",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        760,
-        300
-      ]
+      }
     }
   ],
   "connections": {
@@ -173,10 +173,11 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
-    "timezone": "America/Cuiaba"
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
   },
   "pinData": {},
+  "versionId": "8c8787d8-1802-4b27-a481-0c07f4a2567d",
   "meta": {
     "templateCredsSetupCompleted": true
   },

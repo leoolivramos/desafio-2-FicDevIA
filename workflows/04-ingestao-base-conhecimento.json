@@ -1,11 +1,10 @@
 {
-  "id": "wf04ingestaoacervosema",
+  "id": "HVh4iDe8AvIeJsfo",
   "name": "04 - Ingestão da Base de Conhecimento",
   "active": true,
   "isArchived": false,
   "nodes": [
     {
-      "parameters": {},
       "id": "35555e0b-05ea-4d3d-ac19-2cf5f42878c6",
       "name": "Executar pelo Editor",
       "type": "n8n-nodes-base.manualTrigger",
@@ -13,9 +12,19 @@
       "position": [
         200,
         240
-      ]
+      ],
+      "parameters": {}
     },
     {
+      "id": "5a5e01f9-f001-4483-a777-9aed6e510b20",
+      "name": "Webhook Recarga da Base",
+      "webhookId": "desafio02-recarregar-base-sema",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        440
+      ],
       "parameters": {
         "httpMethod": "POST",
         "path": "desafio02-recarregar-base",
@@ -23,15 +32,6 @@
         "responseMode": "lastNode",
         "options": {}
       },
-      "id": "5a5e01f9-f001-4483-a777-9aed6e510b20",
-      "name": "Webhook Recarga da Base",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2.2,
-      "position": [
-        200,
-        440
-      ],
-      "webhookId": "desafio02-recarregar-base-sema",
       "credentials": {
         "httpHeaderAuth": {
           "name": "X-Chave-Central"
@@ -39,11 +39,6 @@
       }
     },
     {
-      "parameters": {
-        "operation": "read",
-        "fileSelector": "/home/node/.n8n-files/desafio02/documentos/*.md",
-        "options": {}
-      },
       "id": "cdcf456e-ee32-472c-a10f-329e431b21c0",
       "name": "Ler Documentos do Setor",
       "type": "n8n-nodes-base.readWriteFile",
@@ -51,9 +46,22 @@
       "position": [
         480,
         340
-      ]
+      ],
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "/home/node/.n8n-files/desafio02/documentos/*.md",
+        "options": {}
+      }
     },
     {
+      "id": "a69a37ca-8604-453e-abac-35fe1296ba96",
+      "name": "Simple Vector Store (Inserção)",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
+      "typeVersion": 1.3,
+      "position": [
+        780,
+        340
+      ],
       "parameters": {
         "mode": "insert",
         "memoryKey": {
@@ -62,23 +70,9 @@
           "value": "sema_mt_base_conhecimento"
         },
         "clearStore": true
-      },
-      "id": "a69a37ca-8604-453e-abac-35fe1296ba96",
-      "name": "Simple Vector Store (Inserção)",
-      "type": "@n8n/n8n-nodes-langchain.vectorStoreInMemory",
-      "typeVersion": 1.3,
-      "position": [
-        780,
-        340
-      ]
+      }
     },
     {
-      "parameters": {
-        "dataType": "binary",
-        "loader": "textLoader",
-        "textSplittingMode": "simple",
-        "options": {}
-      },
       "id": "f465cf80-9d6f-4bb0-a8e6-95160bb379e7",
       "name": "Default Data Loader",
       "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
@@ -86,24 +80,30 @@
       "position": [
         900,
         560
-      ]
+      ],
+      "parameters": {
+        "dataType": "binary",
+        "loader": "textLoader",
+        "textSplittingMode": "simple",
+        "options": {}
+      }
     },
     {
-      "parameters": {
-        "model": "text-embedding-3-small",
-        "options": {}
-      },
       "id": "543eca4c-c4d4-4924-afea-1867d42863bd",
       "name": "Embeddings OpenAI",
       "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
       "typeVersion": 1.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
       "position": [
         720,
         560
       ],
-      "retryOnFail": true,
-      "maxTries": 3,
-      "waitBetweenTries": 2000,
+      "parameters": {
+        "model": "text-embedding-3-small",
+        "options": {}
+      },
       "credentials": {
         "openAiApi": {
           "name": "curso"
@@ -169,11 +169,12 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
+    "errorWorkflow": "esO8VzuR7K4MJMAW",
     "timezone": "America/Cuiaba",
-    "errorWorkflow": "wf07tratamentofalhas07"
+    "executionOrder": "v1"
   },
   "pinData": {},
+  "versionId": "63b8d2ca-0080-4b89-bbb2-767f4785171f",
   "meta": {
     "templateCredsSetupCompleted": true
   },

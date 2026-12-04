@@ -1,10 +1,18 @@
 {
-  "id": "wf02escalonamentohuman",
+  "id": "sNQ2TRCRQMTYtFR1",
   "name": "02 - Escalonamento Humano",
   "active": true,
   "isArchived": false,
   "nodes": [
     {
+      "id": "b564a317-e7a3-45eb-ae39-83d6cb4cfdea",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ],
       "parameters": {
         "inputSource": "workflowInputs",
         "workflowInputs": {
@@ -43,22 +51,9 @@
             }
           ]
         }
-      },
-      "id": "b564a317-e7a3-45eb-ae39-83d6cb4cfdea",
-      "name": "When Executed by Another Workflow",
-      "type": "n8n-nodes-base.executeWorkflowTrigger",
-      "typeVersion": 1.2,
-      "position": [
-        220,
-        300
-      ]
+      }
     },
     {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "// Quando o sub-workflow é chamado pela Recepção, o protocolo já vem preenchido.\n// Quando vem como ferramenta do Assistente no chat, geramos um protocolo novo aqui\n// para manter a mesma fila humana nos dois canais.\n\nconst entrada = $input.first().json || {};\nconst agora = DateTime.now().setZone('America/Cuiaba');\nconst dataRef = agora.toFormat('yyyyLLdd');\nconst seqExec = String($execution.id || '1').replace(/\\D/g, '').padStart(5, '0').slice(-5);\n\nconst protocoloInformado = String(entrada.protocolo || '').trim();\nconst protocolo = protocoloInformado || `SEMA-${dataRef}-${seqExec}`;\n\nconst prioBruta = String(entrada.prioridade || 'NORMAL').trim().toUpperCase();\nconst prioridade = ['URGENTE', 'NORMAL', 'BAIXA'].includes(prioBruta) ? prioBruta : 'NORMAL';\n\nconst prazo = prioridade === 'URGENTE'\n  ? 'Contato em até 2 horas (equipe de plantão da fiscalização)'\n  : 'Até 5 dias úteis';\n\nlet setor = String(entrada.setor || '').trim();\nif (!setor) {\n  const contexto = `${entrada.motivo || ''} ${entrada.resumo || ''}`.toLowerCase();\n  if (prioridade === 'URGENTE' || contexto.includes('denúncia') || contexto.includes('fogo') || contexto.includes('desmatamento')) {\n    setor = 'Coordenadoria de Fiscalização';\n  } else if (contexto.includes('auto de infração') || contexto.includes('multa')) {\n    setor = 'Assessoria de Julgamento de Processos';\n  } else if (contexto.includes('car') || contexto.includes('cadastro ambiental')) {\n    setor = 'Coordenadoria do Cadastro Ambiental Rural';\n  } else if (contexto.includes('licen')) {\n    setor = 'Coordenadoria de Licenciamento';\n  } else if (contexto.includes('outorga') || contexto.includes('poço') || contexto.includes('água')) {\n    setor = 'Coordenadoria de Recursos Hídricos';\n  } else {\n    setor = 'Central de Atendimento SEMA-MT (Equipe Técnica)';\n  }\n}\n\nreturn [\n  {\n    json: {\n      protocolo,\n      origem: String(entrada.origem || 'assistente_chat').trim(),\n      prioridade,\n      setor,\n      prazo,\n      situacao: 'AGUARDANDO ATENDIMENTO',\n      motivo: String(entrada.motivo || 'Solicitação encaminhada para análise humana').trim(),\n      resumo: String(entrada.resumo || 'Atendimento humano solicitado pelo cidadão').trim(),\n      contato: String(entrada.contato || 'Não informado (manifestação anônima)').trim(),\n      sessao: String(entrada.sessao || '').trim(),\n      registrado_em: agora.toISO(),\n    },\n  },\n];\n"
-      },
       "id": "2e184ca6-185c-40d6-a356-62e9d11906f8",
       "name": "Montar Registro da Fila",
       "type": "n8n-nodes-base.code",
@@ -66,9 +61,22 @@
       "position": [
         480,
         300
-      ]
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Quando o sub-workflow é chamado pela Recepção, o protocolo já vem preenchido.\n// Quando vem como ferramenta do Assistente no chat, geramos um protocolo novo aqui\n// para manter a mesma fila humana nos dois canais.\n\nconst entrada = $input.first().json || {};\nconst agora = DateTime.now().setZone('America/Cuiaba');\nconst dataRef = agora.toFormat('yyyyLLdd');\nconst seqExec = String($execution.id || '1').replace(/\\D/g, '').padStart(5, '0').slice(-5);\n\nconst protocoloInformado = String(entrada.protocolo || '').trim();\nconst protocolo = protocoloInformado || `SEMA-${dataRef}-${seqExec}`;\n\nconst prioBruta = String(entrada.prioridade || 'NORMAL').trim().toUpperCase();\nconst prioridade = ['URGENTE', 'NORMAL', 'BAIXA'].includes(prioBruta) ? prioBruta : 'NORMAL';\n\nconst prazo = prioridade === 'URGENTE'\n  ? 'Contato em até 2 horas (equipe de plantão da fiscalização)'\n  : 'Até 5 dias úteis';\n\nlet setor = String(entrada.setor || '').trim();\nif (!setor) {\n  const contexto = `${entrada.motivo || ''} ${entrada.resumo || ''}`.toLowerCase();\n  if (prioridade === 'URGENTE' || contexto.includes('denúncia') || contexto.includes('fogo') || contexto.includes('desmatamento')) {\n    setor = 'Coordenadoria de Fiscalização';\n  } else if (contexto.includes('auto de infração') || contexto.includes('multa')) {\n    setor = 'Assessoria de Julgamento de Processos';\n  } else if (contexto.includes('car') || contexto.includes('cadastro ambiental')) {\n    setor = 'Coordenadoria do Cadastro Ambiental Rural';\n  } else if (contexto.includes('licen')) {\n    setor = 'Coordenadoria de Licenciamento';\n  } else if (contexto.includes('outorga') || contexto.includes('poço') || contexto.includes('água')) {\n    setor = 'Coordenadoria de Recursos Hídricos';\n  } else {\n    setor = 'Central de Atendimento SEMA-MT (Equipe Técnica)';\n  }\n}\n\nreturn [\n  {\n    json: {\n      protocolo,\n      origem: String(entrada.origem || 'assistente_chat').trim(),\n      prioridade,\n      setor,\n      prazo,\n      situacao: 'AGUARDANDO ATENDIMENTO',\n      motivo: String(entrada.motivo || 'Solicitação encaminhada para análise humana').trim(),\n      resumo: String(entrada.resumo || 'Atendimento humano solicitado pelo cidadão').trim(),\n      contato: String(entrada.contato || 'Não informado (manifestação anônima)').trim(),\n      sessao: String(entrada.sessao || '').trim(),\n      registrado_em: agora.toISO(),\n    },\n  },\n];\n"
+      }
     },
     {
+      "id": "674de6b5-c77f-430c-ad4c-44532deeb6fc",
+      "name": "Gravar Escalonamento",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        740,
+        300
+      ],
       "parameters": {
         "resource": "row",
         "operation": "insert",
@@ -207,34 +215,35 @@
           ]
         },
         "options": {}
-      },
-      "id": "674de6b5-c77f-430c-ad4c-44532deeb6fc",
-      "name": "Gravar Escalonamento",
-      "type": "n8n-nodes-base.dataTable",
-      "typeVersion": 1.1,
-      "position": [
-        740,
-        300
-      ]
+      }
     },
     {
-      "parameters": {
-        "sendTo": "plantao.central@sema.mt.gov.br",
-        "subject": "=[SEMA-MT] Escalonamento {{ $('Montar Registro da Fila').item.json.protocolo }} - {{ $('Montar Registro da Fila').item.json.prioridade }}",
-        "message": "=Protocolo: {{ $('Montar Registro da Fila').item.json.protocolo }}\nSetor: {{ $('Montar Registro da Fila').item.json.setor }}\nMotivo: {{ $('Montar Registro da Fila').item.json.motivo }}\nResumo: {{ $('Montar Registro da Fila').item.json.resumo }}",
-        "options": {}
-      },
       "id": "e9b93f46-8529-48a6-addd-1553022881c6",
       "name": "Notificar Equipe Gmail (Opcional)",
+      "disabled": true,
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
         1000,
         480
       ],
-      "disabled": true
+      "parameters": {
+        "sendTo": "plantao.central@sema.mt.gov.br",
+        "subject": "=[SEMA-MT] Escalonamento {{ $('Montar Registro da Fila').item.json.protocolo }} - {{ $('Montar Registro da Fila').item.json.prioridade }}",
+        "message": "=Protocolo: {{ $('Montar Registro da Fila').item.json.protocolo }}\nSetor: {{ $('Montar Registro da Fila').item.json.setor }}\nMotivo: {{ $('Montar Registro da Fila').item.json.motivo }}\nResumo: {{ $('Montar Registro da Fila').item.json.resumo }}",
+        "options": {}
+      },
+      "webhookId": "db44f0c1-54a2-48e2-a4fe-f23169cdffe4"
     },
     {
+      "id": "b24bc660-0c1c-4e37-ae74-e8c17b146460",
+      "name": "Devolver Protocolo e Prazo",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1000,
+        300
+      ],
       "parameters": {
         "mode": "manual",
         "duplicateItem": false,
@@ -273,15 +282,7 @@
           ]
         },
         "options": {}
-      },
-      "id": "b24bc660-0c1c-4e37-ae74-e8c17b146460",
-      "name": "Devolver Protocolo e Prazo",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
-      "position": [
-        1000,
-        300
-      ]
+      }
     }
   ],
   "connections": {
@@ -325,11 +326,12 @@
     }
   },
   "settings": {
-    "executionOrder": "v1",
+    "errorWorkflow": "esO8VzuR7K4MJMAW",
     "timezone": "America/Cuiaba",
-    "errorWorkflow": "wf07tratamentofalhas07"
+    "executionOrder": "v1"
   },
   "pinData": {},
+  "versionId": "89dfcd72-255b-4a35-9198-06dff669dcae",
   "meta": {
     "templateCredsSetupCompleted": true
   },
