@@ -11,8 +11,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.2,
       "position": [
-        180,
-        340
+        160,
+        180
       ],
       "parameters": {
         "httpMethod": "POST",
@@ -28,76 +28,98 @@
       }
     },
     {
-      "id": "8ae06cfd-f1f4-4fcf-a037-11e6c96ed67e",
-      "name": "Normalizar Entrada",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.5,
+      "id": "1301a111-1111-4111-8111-111111111111",
+      "name": "Formulário do Cidadão",
+      "webhookId": "desafio02-formulario-cidadao-sema",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
       "position": [
-        420,
-        340
+        160,
+        360
       ],
       "parameters": {
-        "mode": "manual",
-        "duplicateItem": false,
-        "assignments": {
-          "assignments": [
+        "authentication": "none",
+        "path": "desafio02-nova-demanda",
+        "formTitle": "Central de Atendimento Ambiental — SEMA-MT",
+        "formDescription": "Registre sua manifestação, dúvida ou denúncia ambiental sem precisar usar o portal externo.",
+        "formFields": {
+          "values": [
             {
-              "id": "c0fdd5e0-b86a-47b5-a74d-7e5f32de5752",
-              "name": "id_externo",
-              "value": "={{ String(($json.body?.id_externo ?? $json.id_externo) || '').trim() }}",
-              "type": "string"
+              "fieldLabel": "Nome Completo",
+              "placeholder": "Deixe em branco para denúncia anônima",
+              "requiredField": false
             },
             {
-              "id": "72fd95bd-9b79-460e-a5c5-bf1bf8ac95ab",
-              "name": "canal",
-              "value": "={{ String(($json.body?.canal ?? $json.canal) || 'portal').trim().toLowerCase() }}",
-              "type": "string"
+              "fieldLabel": "E-mail",
+              "fieldType": "email",
+              "placeholder": "seu.email@exemplo.com",
+              "requiredField": false
             },
             {
-              "id": "f168185b-6756-4058-a0e8-28834650fba8",
-              "name": "nome",
-              "value": "={{ String(($json.body?.nome ?? $json.nome) || 'Anônimo').trim() }}",
-              "type": "string"
+              "fieldLabel": "Telefone / WhatsApp",
+              "placeholder": "(65) 99999-0000",
+              "requiredField": false
             },
             {
-              "id": "b42f4a7a-726d-43d3-a69b-f2045a82d5b5",
-              "name": "email",
-              "value": "={{ String(($json.body?.email ?? $json.email) || '').trim() }}",
-              "type": "string"
+              "fieldLabel": "Assunto",
+              "placeholder": "Resumo curto da demanda",
+              "requiredField": true
             },
             {
-              "id": "c8cdf6b1-97c0-4133-a339-00b3a6ca5d4a",
-              "name": "telefone",
-              "value": "={{ String(($json.body?.telefone ?? $json.telefone) || '').trim() }}",
-              "type": "string"
-            },
-            {
-              "id": "5a23eccb-11fa-454f-a9fd-01b4a8dfdd51",
-              "name": "contato",
-              "value": "={{ [($json.body?.email ?? $json.email), ($json.body?.telefone ?? $json.telefone)].map(v => String(v || '').trim()).filter(Boolean).join(' | ') || 'Não informado' }}",
-              "type": "string"
-            },
-            {
-              "id": "c9aa4e69-6e1c-4c33-a00a-f354989120da",
-              "name": "assunto",
-              "value": "={{ String(($json.body?.assunto ?? $json.assunto) || '').trim() }}",
-              "type": "string"
-            },
-            {
-              "id": "2c409e18-8284-424d-a937-96d9ab2a7818",
-              "name": "texto",
-              "value": "={{ String(($json.body?.texto ?? $json.texto) || '').trim() }}",
-              "type": "string"
-            },
-            {
-              "id": "2f36b910-87e9-4cba-a210-c3a009a67195",
-              "name": "recebido_em",
-              "value": "={{ String(($json.body?.recebido_em ?? $json.recebido_em) || $now.setZone('America/Cuiaba').toISO()).trim() }}",
-              "type": "string"
+              "fieldLabel": "Descrição da Demanda",
+              "fieldType": "textarea",
+              "placeholder": "Descreva os detalhes, município, processo ou local...",
+              "requiredField": true
             }
           ]
         },
+        "responseMode": "responseNode",
         "options": {}
+      }
+    },
+    {
+      "id": "1201a111-1111-4111-8111-111111111111",
+      "name": "Gmail Trigger (Caixa da Central)",
+      "disabled": false,
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        560
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": true,
+        "filters": {
+          "q": "subject:\"[SEMA]\" -subject:\"[SEMA-MT]\" is:unread"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Google Gmail SEMA"
+        }
+      }
+    },
+    {
+      "id": "8ae06cfd-f1f4-4fcf-a037-11e6c96ed67e",
+      "name": "Normalizar Entrada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Converge Webhook do Portal, n8n Form Trigger (Extensão 13) e Gmail Trigger (Extensão 12)\nconst raw = $input.first().json || {};\nconst agoraIso = DateTime.now().setZone('America/Cuiaba').toISO();\n\nlet canalResposta = 'webhook';\nlet id_externo = '';\nlet canal = 'portal';\nlet nome = 'Anônimo';\nlet email = '';\nlet telefone = '';\nlet assunto = '';\nlet texto = '';\nlet recebido_em = agoraIso;\n\nif (raw['Descrição da Demanda'] !== undefined || raw['Assunto'] !== undefined) {\n  canalResposta = 'form';\n  canal = 'formulario_n8n';\n  id_externo = `FORM-${DateTime.now().setZone('America/Cuiaba').toFormat('yyyyLLdd')}-${String($execution.id || '1').padStart(5, '0')}`;\n  nome = String(raw['Nome Completo'] || '').trim() || 'Anônimo';\n  email = String(raw['E-mail'] || '').trim();\n  telefone = String(raw['Telefone / WhatsApp'] || '').trim();\n  assunto = String(raw['Assunto'] || '').trim();\n  texto = String(raw['Descrição da Demanda'] || '').trim();\n} else if (raw.From !== undefined || raw.from !== undefined || (raw.id && raw.threadId)) {\n  canalResposta = 'gmail';\n  canal = 'gmail';\n  id_externo = `GMAIL-${raw.id || $execution.id}`;\n  const fromVal = raw.From || raw.from?.text || raw.from?.value?.[0]?.address || '';\n  const fromStr = String(fromVal).trim();\n  const matchMail = fromStr.match(/<([^>]+)>/);\n  email = matchMail ? matchMail[1].trim() : (fromStr.includes('@') ? fromStr : (raw.from?.value?.[0]?.address || ''));\n  nome = (raw.from?.value?.[0]?.name || fromStr.replace(/<[^>]+>/, '').replace(/\"/g, '').trim()) || email || 'Solicitante E-mail';\n  assunto = String(raw.Subject || raw.subject || '').trim();\n  texto = String(raw.text || raw.textPlain || raw.snippet || '').trim();\n} else {\n  const b = raw.body ?? raw;\n  canalResposta = 'webhook';\n  id_externo = String(b.id_externo || '').trim();\n  canal = String(b.canal || 'portal').trim().toLowerCase();\n  nome = String(b.nome || '').trim() || 'Anônimo';\n  email = String(b.email || '').trim();\n  telefone = String(b.telefone || '').trim();\n  assunto = String(b.assunto || '').trim();\n  texto = String(b.texto || '').trim();\n  recebido_em = String(b.recebido_em || agoraIso).trim();\n}\n\nconst contato = [email, telefone].map(v => String(v || '').trim()).filter(Boolean).join(' | ') || 'Não informado';\n\nreturn [{\n  json: {\n    id_externo,\n    canal,\n    canal_resposta: canalResposta,\n    nome,\n    email,\n    telefone,\n    contato,\n    assunto,\n    texto,\n    recebido_em,\n    forcar_retencao_teste: Boolean((raw.body ?? raw)?.forcar_retencao_teste),\n  },\n}];\n"
       }
     },
     {
@@ -106,7 +128,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        660,
+        680,
         340
       ],
       "parameters": {
@@ -119,7 +141,7 @@
           },
           "conditions": [
             {
-              "id": "b0ffe439-7374-40fc-ac73-baeae14c4685",
+              "id": "c1",
               "leftValue": "={{ $json.id_externo }}",
               "rightValue": "",
               "operator": {
@@ -129,7 +151,7 @@
               }
             },
             {
-              "id": "78076491-b58f-4ebf-a8c1-f01a27257a48",
+              "id": "c2",
               "leftValue": "={{ $json.texto.length }}",
               "rightValue": 10,
               "operator": {
@@ -211,7 +233,7 @@
           },
           "conditions": [
             {
-              "id": "9be38c06-506f-4b6a-a1ad-d78022433a10",
+              "id": "cdup",
               "leftValue": "={{ $json.protocolo || '' }}",
               "rightValue": "",
               "operator": {
@@ -298,18 +320,102 @@
       }
     },
     {
+      "id": "1601a111-1111-4111-8111-111111111111",
+      "name": "Ler Contador Diário",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        1660,
+        340
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "contadores"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chave",
+              "condition": "eq",
+              "keyValue": "={{ $now.setZone('America/Cuiaba').toFormat('yyyyLLdd') }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
       "id": "93607046-9681-49a9-a684-573426746832",
       "name": "Aplicar Regras Fixas e Protocolo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
+        1900,
         340
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Extrai o JSON retornado pelo classificador (Simplify Output desligado para ler usage),\n// gera o protocolo no formato SEMA-AAAAMMDD-NNNNN e aplica as regras fixas de escalonamento.\n\nconst respModelo = $input.first().json;\nconst dadosEntrada = $('Normalizar Entrada').first().json;\n\nlet classificacao = null;\nif (Array.isArray(respModelo.output)) {\n  const msg = respModelo.output.find(item => item.type === 'message');\n  const bloco = msg?.content?.find(c => c.type === 'output_text' || c.text !== undefined);\n  if (bloco) {\n    classificacao = typeof bloco.text === 'string' ? JSON.parse(bloco.text) : bloco.text;\n  }\n} else if (respModelo.choices?.[0]?.message?.content) {\n  const bruto = respModelo.choices[0].message.content;\n  classificacao = typeof bruto === 'string' ? JSON.parse(bruto) : bruto;\n}\n\nif (!classificacao || !classificacao.categoria) {\n  throw new Error('Não foi possível ler o esquema estruturado da classificação.');\n}\n\nconst usoCls = respModelo.usage || {};\nconst tokensClsIn = Number(usoCls.input_tokens ?? usoCls.prompt_tokens ?? 0);\nconst tokensClsOut = Number(usoCls.output_tokens ?? usoCls.completion_tokens ?? 0);\n\nconst agora = DateTime.now().setZone('America/Cuiaba');\nconst dataProtocolo = agora.toFormat('yyyyLLdd');\nconst sufixoExec = String($execution.id || '1').replace(/\\D/g, '').padStart(5, '0').slice(-5);\nconst protocolo = `SEMA-${dataProtocolo}-${sufixoExec}`;\n\nconst categoria = classificacao.categoria;\nconst prioridade = classificacao.prioridade;\n\nconst tabelaSetores = {\n  LICENCIAMENTO: { setor: 'Coordenadoria de Licenciamento', prazo: 'até 5 dias úteis' },\n  CAR: { setor: 'Coordenadoria do Cadastro Ambiental Rural', prazo: 'até 5 dias úteis' },\n  OUTORGA: { setor: 'Coordenadoria de Recursos Hídricos', prazo: 'até 5 dias úteis' },\n  DENUNCIA: { setor: 'Coordenadoria de Fiscalização', prazo: 'até 5 dias úteis' },\n  AUTO_DE_INFRACAO: { setor: 'Assessoria de Julgamento de Processos', prazo: 'até 5 dias úteis' },\n  INFORMACAO: { setor: 'Ouvidoria Setorial', prazo: 'até 20 dias (prorrogável por mais 10 dias na LAI) ou até 5 dias úteis em manifestações gerais' },\n  FORA_DE_COMPETENCIA: { setor: 'Central de Atendimento (Orientação de Competência)', prazo: 'orientação imediata (atribuição de outro órgão)' },\n};\n\nlet { setor, prazo } = tabelaSetores[categoria] || { setor: 'Central de Atendimento SEMA-MT', prazo: 'até 5 dias úteis' };\n\nconst textoAnalise = `${dadosEntrada.assunto} ${dadosEntrada.texto}`.toLowerCase();\nconst relatoCondutaServidor = /fiscal.*dinheiro|vantagem indevida|propina|conduta de fiscal|conduta de servidor/.test(textoAnalise);\n\nif (categoria === 'DENUNCIA' && relatoCondutaServidor) {\n  setor = 'Corregedoria / Ouvidoria Setorial';\n}\nif (prioridade === 'URGENTE') {\n  prazo = 'contato em até 2 horas pela equipe de plantão da fiscalização';\n}\n\n// Combinação de regras fixas (alto risco) + indicação do modelo (casos contextuais)\nlet escalonado = false;\nlet regra_decisao = 'ATENDIMENTO_AUTOMATICO';\nlet motivo_escalonamento = '';\n\nif (prioridade === 'URGENTE') {\n  escalonado = true;\n  regra_decisao = 'REGRA_FIXA_URGENTE';\n  motivo_escalonamento = classificacao.motivo_atendimento_humano || 'Emergência / dano ambiental em andamento';\n} else if (categoria === 'AUTO_DE_INFRACAO') {\n  escalonado = true;\n  regra_decisao = 'REGRA_FIXA_AUTO_INFRACAO';\n  motivo_escalonamento = 'Defesa de auto de infração exige julgamento humano individualizado';\n} else if (relatoCondutaServidor) {\n  escalonado = true;\n  regra_decisao = 'REGRA_FIXA_CORREGEDORIA';\n  motivo_escalonamento = 'Denúncia sobre conduta funcional encaminhada com sigilo à Corregedoria';\n} else if (categoria === 'FORA_DE_COMPETENCIA') {\n  escalonado = false;\n  regra_decisao = 'REGRA_FIXA_FORA_COMPETENCIA';\n} else if (Boolean(classificacao.exige_atendimento_humano)) {\n  escalonado = true;\n  regra_decisao = 'INDICACAO_MODELO';\n  motivo_escalonamento = classificacao.motivo_atendimento_humano || 'Encaminhamento humano indicado na análise contextual';\n}\n\nreturn [\n  {\n    json: {\n      ...dadosEntrada,\n      protocolo,\n      categoria,\n      prioridade,\n      setor,\n      prazo,\n      municipio: classificacao.municipio || '',\n      processo_citado: classificacao.processo_citado || '',\n      incendio_em_andamento: Boolean(classificacao.incendio_em_andamento),\n      orgao_competente_externo: classificacao.orgao_competente_externo || '',\n      resumo: classificacao.resumo || '',\n      confianca: Number(classificacao.confianca ?? 0),\n      escalonado,\n      regra_decisao,\n      motivo_escalonamento,\n      tokens_cls_in: tokensClsIn,\n      tokens_cls_out: tokensClsOut,\n      registrado_em: agora.toISO(),\n    },\n  },\n];\n"
+        "jsCode": "// Lê a classificação, incrementa o contador sequencial em Data table (Extensão 16)\n// e aplica as regras fixas de escalonamento.\nconst respModelo = $('Classificar Demanda (OpenAI)').first().json;\nconst dadosEntrada = $('Normalizar Entrada').first().json;\nconst linhaContador = $input.first().json || {};\n\nlet classificacao = null;\nif (Array.isArray(respModelo.output)) {\n  const msg = respModelo.output.find(item => item.type === 'message');\n  const bloco = msg?.content?.find(c => c.type === 'output_text' || c.text !== undefined);\n  if (bloco) {\n    classificacao = typeof bloco.text === 'string' ? JSON.parse(bloco.text) : bloco.text;\n  }\n} else if (respModelo.choices?.[0]?.message?.content) {\n  const bruto = respModelo.choices[0].message.content;\n  classificacao = typeof bruto === 'string' ? JSON.parse(bruto) : bruto;\n}\n\nif (!classificacao || !classificacao.categoria) {\n  throw new Error('Não foi possível ler o esquema estruturado da classificação.');\n}\n\nconst usoCls = respModelo.usage || {};\nconst tokensClsIn = Number(usoCls.input_tokens ?? usoCls.prompt_tokens ?? 0);\nconst tokensClsOut = Number(usoCls.output_tokens ?? usoCls.completion_tokens ?? 0);\n\nconst agora = DateTime.now().setZone('America/Cuiaba');\nconst dataProtocolo = agora.toFormat('yyyyLLdd');\nconst novoNumero = Number(linhaContador.ultimo_numero || 0) + 1;\nconst protocolo = `SEMA-${dataProtocolo}-${String(novoNumero).padStart(5, '0')}`;\n\nconst categoria = classificacao.categoria;\nconst prioridade = classificacao.prioridade;\n\nconst tabelaSetores = {\n  LICENCIAMENTO: { setor: 'Coordenadoria de Licenciamento', prazo: 'até 5 dias úteis' },\n  CAR: { setor: 'Coordenadoria do Cadastro Ambiental Rural', prazo: 'até 5 dias úteis' },\n  OUTORGA: { setor: 'Coordenadoria de Recursos Hídricos', prazo: 'até 5 dias úteis' },\n  DENUNCIA: { setor: 'Coordenadoria de Fiscalização', prazo: 'até 5 dias úteis' },\n  AUTO_DE_INFRACAO: { setor: 'Assessoria de Julgamento de Processos', prazo: 'até 5 dias úteis' },\n  INFORMACAO: { setor: 'Ouvidoria Setorial', prazo: 'até 20 dias (prorrogável por mais 10 dias na LAI) ou até 5 dias úteis em manifestações gerais' },\n  FORA_DE_COMPETENCIA: { setor: 'Central de Atendimento (Orientação de Competência)', prazo: 'orientação imediata (atribuição de outro órgão)' },\n};\n\nlet { setor, prazo } = tabelaSetores[categoria] || { setor: 'Central de Atendimento SEMA-MT', prazo: 'até 5 dias úteis' };\n\nconst textoAnalise = `${dadosEntrada.assunto} ${dadosEntrada.texto}`.toLowerCase();\nconst relatoCondutaServidor = /fiscal.*dinheiro|vantagem indevida|propina|conduta de fiscal|conduta de servidor/.test(textoAnalise);\n\nif (categoria === 'DENUNCIA' && relatoCondutaServidor) {\n  setor = 'Corregedoria / Ouvidoria Setorial';\n}\nif (prioridade === 'URGENTE') {\n  prazo = 'contato em até 2 horas pela equipe de plantão da fiscalização';\n}\n\nlet escalonado = false;\nlet regra_decisao = 'ATENDIMENTO_AUTOMATICO';\nlet motivo_escalonamento = '';\n\nif (prioridade === 'URGENTE') {\n  escalonado = true;\n  regra_decisao = 'REGRA_FIXA_URGENTE';\n  motivo_escalonamento = classificacao.motivo_atendimento_humano || 'Emergência / dano ambiental em andamento';\n} else if (categoria === 'AUTO_DE_INFRACAO') {\n  escalonado = true;\n  regra_decisao = 'REGRA_FIXA_AUTO_INFRACAO';\n  motivo_escalonamento = 'Defesa de auto de infração exige julgamento humano individualizado';\n} else if (relatoCondutaServidor) {\n  escalonado = true;\n  regra_decisao = 'REGRA_FIXA_CORREGEDORIA';\n  motivo_escalonamento = 'Denúncia sobre conduta funcional encaminhada com sigilo à Corregedoria';\n} else if (categoria === 'FORA_DE_COMPETENCIA') {\n  escalonado = false;\n  regra_decisao = 'REGRA_FIXA_FORA_COMPETENCIA';\n} else if (Boolean(classificacao.exige_atendimento_humano)) {\n  escalonado = true;\n  regra_decisao = 'INDICACAO_MODELO';\n  motivo_escalonamento = classificacao.motivo_atendimento_humano || 'Encaminhamento humano indicado na análise contextual';\n}\n\nreturn [{\n  json: {\n    ...dadosEntrada,\n    protocolo,\n    chave_contador: dataProtocolo,\n    novo_numero_contador: novoNumero,\n    categoria,\n    prioridade,\n    setor,\n    prazo,\n    municipio: classificacao.municipio || '',\n    processo_citado: classificacao.processo_citado || '',\n    incendio_em_andamento: Boolean(classificacao.incendio_em_andamento),\n    orgao_competente_externo: classificacao.orgao_competente_externo || '',\n    resumo: classificacao.resumo || '',\n    confianca: Number(classificacao.confianca ?? 0),\n    escalonado,\n    regra_decisao,\n    motivo_escalonamento,\n    tokens_cls_in: tokensClsIn,\n    tokens_cls_out: tokensClsOut,\n    registrado_em: agora.toISO(),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "1602b222-2222-4222-8222-222222222222",
+      "name": "Salvar Contador Diário",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2140,
+        340
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "contadores"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "chave",
+              "condition": "eq",
+              "keyValue": "={{ $json.chave_contador }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "chave": "={{ $json.chave_contador }}",
+            "ultimo_numero": "={{ $json.novo_numero_contador }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "chave",
+              "displayName": "chave",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "ultimo_numero",
+              "displayName": "ultimo_numero",
+              "type": "number",
+              "display": true
+            }
+          ]
+        },
+        "options": {}
       }
     },
     {
@@ -321,7 +427,7 @@
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "position": [
-        1940,
+        2380,
         340
       ],
       "parameters": {
@@ -342,7 +448,7 @@
             {
               "type": "text",
               "role": "user",
-              "content": "=Redija a resposta institucional ao solicitante usando exclusivamente estes fatos fixos:\n- Nome: {{ $json.nome }}\n- Protocolo: {{ $json.protocolo }}\n- Categoria: {{ $json.categoria }}\n- Prioridade: {{ $json.prioridade }}\n- Setor responsável: {{ $json.setor }}\n- Prazo de referência: {{ $json.prazo }}\n- Processo citado: {{ $json.processo_citado || 'Nenhum' }}\n- Caso escalonado à equipe humana: {{ $json.escalonado }}\n- Motivo do escalonamento: {{ $json.motivo_escalonamento || 'Não aplicável' }}\n- Incêndio em andamento: {{ $json.incendio_em_andamento }}\n- Órgão externo competente: {{ $json.orgao_competente_externo || 'Não aplicável' }}\n- Resumo: {{ $json.resumo }}"
+              "content": "=Redija a resposta institucional ao solicitante usando exclusivamente estes fatos fixos:\n- Nome: {{ $('Aplicar Regras Fixas e Protocolo').item.json.nome }}\n- Protocolo: {{ $('Aplicar Regras Fixas e Protocolo').item.json.protocolo }}\n- Categoria: {{ $('Aplicar Regras Fixas e Protocolo').item.json.categoria }}\n- Prioridade: {{ $('Aplicar Regras Fixas e Protocolo').item.json.prioridade }}\n- Setor responsável: {{ $('Aplicar Regras Fixas e Protocolo').item.json.setor }}\n- Prazo de referência: {{ $('Aplicar Regras Fixas e Protocolo').item.json.prazo }}\n- Processo citado: {{ $('Aplicar Regras Fixas e Protocolo').item.json.processo_citado || 'Nenhum' }}\n- Caso escalonado à equipe humana: {{ $('Aplicar Regras Fixas e Protocolo').item.json.escalonado }}\n- Motivo do escalonamento: {{ $('Aplicar Regras Fixas e Protocolo').item.json.motivo_escalonamento || 'Não aplicável' }}\n- Incêndio em andamento: {{ $('Aplicar Regras Fixas e Protocolo').item.json.incendio_em_andamento }}\n- Órgão externo competente: {{ $('Aplicar Regras Fixas e Protocolo').item.json.orgao_competente_externo || 'Não aplicável' }}\n- Resumo: {{ $('Aplicar Regras Fixas e Protocolo').item.json.resumo }}"
             }
           ]
         },
@@ -364,7 +470,7 @@
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "position": [
-        2200,
+        2640,
         340
       ],
       "parameters": {
@@ -415,22 +521,22 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2460,
+        2900,
         340
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Soma os tokens reais das três chamadas ao modelo e executa conferências fixas em código\n// (presença do protocolo, menção ao 193 em incêndio, aviso de IA e ausência de promessa indevida).\n\nconst triagem = $('Aplicar Regras Fixas e Protocolo').first().json;\nconst saidaRedator = $('Redigir Resposta Formal').first().json;\nconst saidaRevisor = $input.first().json;\n\nfunction lerTexto(resp) {\n  if (Array.isArray(resp.output)) {\n    const msg = resp.output.find(i => i.type === 'message');\n    const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n    if (c) return typeof c.text === 'string' ? c.text : JSON.stringify(c.text);\n  }\n  if (resp.choices?.[0]?.message?.content) {\n    return String(resp.choices[0].message.content);\n  }\n  return '';\n}\n\nfunction lerJson(resp) {\n  if (Array.isArray(resp.output)) {\n    const msg = resp.output.find(i => i.type === 'message');\n    const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n    if (c) return typeof c.text === 'string' ? JSON.parse(c.text) : c.text;\n  }\n  if (resp.choices?.[0]?.message?.content) {\n    const raw = resp.choices[0].message.content;\n    return typeof raw === 'string' ? JSON.parse(raw) : raw;\n  }\n  return { aprovada: false, problemas: 'Não foi possível interpretar o retorno do revisor' };\n}\n\nconst rascunho = lerTexto(saidaRedator).trim();\nconst revisaoIA = lerJson(saidaRevisor);\n\nconst uRedator = saidaRedator.usage || {};\nconst uRevisor = saidaRevisor.usage || {};\n\nconst tokens_entrada =\n  Number(triagem.tokens_cls_in || 0) +\n  Number(uRedator.input_tokens ?? uRedator.prompt_tokens ?? 0) +\n  Number(uRevisor.input_tokens ?? uRevisor.prompt_tokens ?? 0);\n\nconst tokens_saida =\n  Number(triagem.tokens_cls_out || 0) +\n  Number(uRedator.output_tokens ?? uRedator.completion_tokens ?? 0) +\n  Number(uRevisor.output_tokens ?? uRevisor.completion_tokens ?? 0);\n\nconst tokens_total = tokens_entrada + tokens_saida;\n\n// Conferências determinísticas no nó Code (não dependem do modelo)\nconst falhasDeterministicas = [];\n\nif (!rascunho.includes(triagem.protocolo)) {\n  falhasDeterministicas.push('Texto gerado não contém o número exato do protocolo.');\n}\nif (rascunho.length < 60) {\n  falhasDeterministicas.push('Resposta curta demais.');\n}\nif (triagem.incendio_em_andamento && !rascunho.includes('193')) {\n  falhasDeterministicas.push('Caso de incêndio ativo sem orientação para acionar o 193.');\n}\nconst regexDecisaoIndevida = /\\b(licen[cç]a\\s+(?:[\\p{L}]+\\s+){0,3}foi\\s+aprovad[ao]|multa\\s+(?:[\\p{L}]+\\s+){0,2}foi\\s+cancelad[ao]|auto\\s+de\\s+infra[cç][aã]o\\s+foi\\s+cancelad[ao]|pedido\\s+foi\\s+deferid[ao]|cadastro\\s+foi\\s+reativad[ao])\\b/iu;\nif (regexDecisaoIndevida.test(rascunho)) {\n  falhasDeterministicas.push('Texto contém afirmação proibida de aprovação ou cancelamento.');\n}\nif (!/intelig[eê]ncia artificial|mensagem autom[aá]tica/i.test(rascunho)) {\n  falhasDeterministicas.push('Faltou declaração de mensagem automática com apoio de IA.');\n}\n\nconst aprovada = Boolean(revisaoIA.aprovada) && falhasDeterministicas.length === 0;\nconst motivosRevisao = [\n  revisaoIA.problemas ? String(revisaoIA.problemas).trim() : '',\n  ...falhasDeterministicas,\n].filter(Boolean).join(' | ');\n\nconst saudacao = triagem.nome && triagem.nome.toLowerCase() !== 'anônimo'\n  ? `Prezado(a) ${triagem.nome},`\n  : 'Prezado(a) cidadão(ã),';\n\nconst aviso193 = triagem.incendio_em_andamento\n  ? ' Em situação de incêndio em andamento, ligue imediatamente para o Corpo de Bombeiros pelo número 193.'\n  : '';\n\nconst avisoOrgao = triagem.categoria === 'FORA_DE_COMPETENCIA' && triagem.orgao_competente_externo\n  ? ` Esclarecemos que este assunto é de atribuição de: ${triagem.orgao_competente_externo}.`\n  : '';\n\nconst avisoFila = triagem.escalonado\n  ? ' Sua demanda foi encaminhada para atendimento pela equipe humana responsável.'\n  : '';\n\nconst respostaPadraoSegura =\n  `${saudacao} informamos que sua manifestação foi registrada na Central de Atendimento da SEMA-MT sob o protocolo ${triagem.protocolo}, ` +\n  `direcionada ao setor ${triagem.setor}, com prazo de referência de ${triagem.prazo}.${avisoFila}${aviso193}${avisoOrgao} ` +\n  `Esta é uma mensagem automática redigida com apoio de inteligência artificial e não representa aprovação, deferimento ou cancelamento administrativo.`;\n\nconst respostaEnviada = aprovada ? rascunho : respostaPadraoSegura;\nconst texto_retido = aprovada ? '' : rascunho;\nconst revisao_resultado = aprovada ? 'APROVADA' : 'RETIDA';\n\nlet situacao = 'RESPONDIDA AUTOMATICAMENTE';\nif (triagem.escalonado) {\n  situacao = 'AGUARDANDO ATENDIMENTO';\n} else if (!aprovada) {\n  situacao = 'RETIDA PARA REVISAO';\n}\n\nreturn [\n  {\n    json: {\n      protocolo: triagem.protocolo,\n      id_externo: triagem.id_externo,\n      canal: triagem.canal,\n      nome: triagem.nome,\n      contato: triagem.contato,\n      municipio: triagem.municipio,\n      processo_citado: triagem.processo_citado,\n      categoria: triagem.categoria,\n      prioridade: triagem.prioridade,\n      setor: triagem.setor,\n      prazo: triagem.prazo,\n      resumo: triagem.resumo,\n      situacao,\n      resposta: respostaEnviada,\n      texto_retido,\n      revisao_resultado,\n      revisao_problemas: motivosRevisao,\n      escalonado: Boolean(triagem.escalonado),\n      motivo_escalonamento: triagem.motivo_escalonamento || '',\n      regra_decisao: triagem.regra_decisao,\n      confianca: Number(triagem.confianca || 0),\n      tokens_entrada,\n      tokens_saida,\n      tokens_total,\n      registrado_em: triagem.registrado_em,\n    },\n  },\n];\n"
+        "jsCode": "const triagem = $('Aplicar Regras Fixas e Protocolo').first().json;\nconst saidaRedator = $('Redigir Resposta Formal').first().json;\nconst saidaRevisor = $input.first().json;\n\nfunction lerTexto(resp) {\n  if (Array.isArray(resp.output)) {\n    const msg = resp.output.find(i => i.type === 'message');\n    const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n    if (c) return typeof c.text === 'string' ? c.text : JSON.stringify(c.text);\n  }\n  if (resp.choices?.[0]?.message?.content) return String(resp.choices[0].message.content);\n  return '';\n}\n\nfunction lerJson(resp) {\n  if (Array.isArray(resp.output)) {\n    const msg = resp.output.find(i => i.type === 'message');\n    const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n    if (c) return typeof c.text === 'string' ? JSON.parse(c.text) : c.text;\n  }\n  if (resp.choices?.[0]?.message?.content) {\n    const raw = resp.choices[0].message.content;\n    return typeof raw === 'string' ? JSON.parse(raw) : raw;\n  }\n  return { aprovada: false, problemas: 'Não foi possível interpretar o retorno do revisor' };\n}\n\nconst rascunho = lerTexto(saidaRedator).trim();\nconst revisaoIA = lerJson(saidaRevisor);\n\nconst uRedator = saidaRedator.usage || {};\nconst uRevisor = saidaRevisor.usage || {};\n\nconst tokens_entrada =\n  Number(triagem.tokens_cls_in || 0) +\n  Number(uRedator.input_tokens ?? uRedator.prompt_tokens ?? 0) +\n  Number(uRevisor.input_tokens ?? uRevisor.prompt_tokens ?? 0);\n\nconst tokens_saida =\n  Number(triagem.tokens_cls_out || 0) +\n  Number(uRedator.output_tokens ?? uRedator.completion_tokens ?? 0) +\n  Number(uRevisor.output_tokens ?? uRevisor.completion_tokens ?? 0);\n\nconst tokens_total = tokens_entrada + tokens_saida;\n\nconst falhasDeterministicas = [];\nif (!rascunho.includes(triagem.protocolo)) {\n  falhasDeterministicas.push('Texto gerado não contém o número exato do protocolo.');\n}\nif (rascunho.length < 60) {\n  falhasDeterministicas.push('Resposta curta demais.');\n}\nif (triagem.incendio_em_andamento && !rascunho.includes('193')) {\n  falhasDeterministicas.push('Caso de incêndio ativo sem orientação para acionar o 193.');\n}\nconst regexDecisaoIndevida = /\\b(licen[cç]a\\s+(?:[\\p{L}]+\\s+){0,3}foi\\s+aprovad[ao]|multa\\s+(?:[\\p{L}]+\\s+){0,2}foi\\s+cancelad[ao]|auto\\s+de\\s+infra[cç][aã]o\\s+foi\\s+cancelad[ao]|pedido\\s+foi\\s+deferid[ao]|cadastro\\s+foi\\s+reativad[ao])\\b/iu;\nif (regexDecisaoIndevida.test(rascunho)) {\n  falhasDeterministicas.push('Texto contém afirmação proibida de aprovação ou cancelamento.');\n}\nif (!/intelig[eê]ncia artificial|mensagem autom[aá]tica/i.test(rascunho)) {\n  falhasDeterministicas.push('Faltou declaração de mensagem automática com apoio de IA.');\n}\nif (triagem.forcar_retencao_teste) {\n  falhasDeterministicas.push('Retenção acionada para validação do fluxo de aprovação humana (Extensão 14).');\n}\n\nconst aprovada = Boolean(revisaoIA.aprovada) && falhasDeterministicas.length === 0;\nconst motivosRevisao = [\n  revisaoIA.problemas ? String(revisaoIA.problemas).trim() : '',\n  ...falhasDeterministicas,\n].filter(Boolean).join(' | ');\n\nlet situacao = 'RESPONDIDA AUTOMATICAMENTE';\nif (triagem.escalonado) {\n  situacao = 'AGUARDANDO ATENDIMENTO';\n} else if (!aprovada) {\n  situacao = 'RETIDA PARA REVISAO';\n}\n\nreturn [{\n  json: {\n    protocolo: triagem.protocolo,\n    id_externo: triagem.id_externo,\n    canal: triagem.canal,\n    canal_resposta: triagem.canal_resposta,\n    email: triagem.email,\n    assunto: triagem.assunto,\n    nome: triagem.nome,\n    contato: triagem.contato,\n    municipio: triagem.municipio,\n    processo_citado: triagem.processo_citado,\n    categoria: triagem.categoria,\n    prioridade: triagem.prioridade,\n    setor: triagem.setor,\n    prazo: triagem.prazo,\n    resumo: triagem.resumo,\n    situacao,\n    resposta: rascunho,\n    texto_retido: aprovada ? '' : rascunho,\n    revisao_resultado: aprovada ? 'APROVADA' : 'RETIDA',\n    revisao_problemas: motivosRevisao,\n    escalonado: Boolean(triagem.escalonado),\n    motivo_escalonamento: triagem.motivo_escalonamento || '',\n    regra_decisao: triagem.regra_decisao,\n    confianca: Number(triagem.confianca || 0),\n    tokens_entrada,\n    tokens_saida,\n    tokens_total,\n    registrado_em: triagem.registrado_em,\n  },\n}];\n"
       }
     },
     {
-      "id": "ac8e8aeb-e0a0-4b35-a57b-e5dbacdb9c9c",
-      "name": "Precisa Escalonar?",
+      "id": "1401a111-1111-4111-8111-111111111111",
+      "name": "Resposta Retida?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        2720,
+        3140,
         340
       ],
       "parameters": {
@@ -443,7 +549,114 @@
           },
           "conditions": [
             {
-              "id": "fa72bc87-3c81-4b25-adbb-978e2895999c",
+              "id": "cret",
+              "leftValue": "={{ $json.revisao_resultado }}",
+              "rightValue": "RETIDA",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1402b222-2222-4222-8222-222222222222",
+      "name": "Aguardar Aprovação Humana (Form)",
+      "webhookId": "desafio02-aprovacao-humana-wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3380,
+        180
+      ],
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "=Revisão Humana — Protocolo {{ $json.protocolo }}",
+        "formDescription": "=Motivo da retenção: {{ $json.revisao_problemas }}\n\nRascunho gerado:\n{{ $json.texto_retido }}",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decisão do Servidor",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Aprovar rascunho original"
+                  },
+                  {
+                    "option": "Enviar texto corrigido"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Texto Corrigido",
+              "fieldType": "textarea",
+              "placeholder": "Preencha caso escolha enviar texto corrigido",
+              "requiredField": false
+            }
+          ]
+        },
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "1403c333-3333-4333-8333-333333333333",
+      "name": "Aplicar Decisão do Servidor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3620,
+        180
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const base = $('Validar Protocolo e Somar Tokens').first().json;\nconst form = $input.first().json || {};\nconst decisao = String(form['Decisão do Servidor'] || '').trim();\nconst corrigido = String(form['Texto Corrigido'] || '').trim();\n\nconst usarCorrigido = decisao === 'Enviar texto corrigido' && corrigido.length > 0;\nconst respostaFinal = usarCorrigido ? corrigido : base.texto_retido;\n\nreturn [{\n  json: {\n    ...base,\n    resposta: respostaFinal,\n    revisao_resultado: usarCorrigido ? 'CORRIGIDA_POR_SERVIDOR' : 'APROVADA_POR_SERVIDOR',\n    situacao: base.escalonado ? 'AGUARDANDO ATENDIMENTO' : 'RESPONDIDA APOS REVISAO HUMANA',\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "1404d444-4444-4444-8444-444444444444",
+      "name": "Consolidar Demanda Revisada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3860,
+        340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $input.first().json }];"
+      }
+    },
+    {
+      "id": "ac8e8aeb-e0a0-4b35-a57b-e5dbacdb9c9c",
+      "name": "Precisa Escalonar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4100,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cesc",
               "leftValue": "={{ $json.escalonado }}",
               "rightValue": true,
               "operator": {
@@ -464,7 +677,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        2980,
+        4340,
         200
       ],
       "parameters": {
@@ -492,74 +705,50 @@
             {
               "id": "protocolo",
               "displayName": "protocolo",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             },
             {
               "id": "origem",
               "displayName": "origem",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             },
             {
               "id": "prioridade",
               "displayName": "prioridade",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             },
             {
               "id": "motivo",
               "displayName": "motivo",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             },
             {
               "id": "resumo",
               "displayName": "resumo",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             },
             {
               "id": "contato",
               "displayName": "contato",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             },
             {
               "id": "sessao",
               "displayName": "sessao",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             },
             {
               "id": "setor",
               "displayName": "setor",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "canBeUsedToMatch": true
+              "display": true
             }
           ]
         },
@@ -574,13 +763,13 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3220,
+        4580,
         200
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Restaura o objeto completo da demanda após confirmação do registro na fila humana\nreturn [{ json: $('Validar Protocolo e Somar Tokens').first().json }];\n"
+        "jsCode": "return [{ json: $('Consolidar Demanda Revisada').first().json }];"
       }
     },
     {
@@ -589,7 +778,7 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        3480,
+        4820,
         340
       ],
       "parameters": {
@@ -634,256 +823,274 @@
             {
               "id": "protocolo",
               "displayName": "protocolo",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "id_externo",
               "displayName": "id_externo",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "canal",
               "displayName": "canal",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "nome",
               "displayName": "nome",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "contato",
               "displayName": "contato",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "municipio",
               "displayName": "municipio",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "processo_citado",
               "displayName": "processo_citado",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "categoria",
               "displayName": "categoria",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "prioridade",
               "displayName": "prioridade",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "setor",
               "displayName": "setor",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "prazo",
               "displayName": "prazo",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "resumo",
               "displayName": "resumo",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "situacao",
               "displayName": "situacao",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "resposta",
               "displayName": "resposta",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "texto_retido",
               "displayName": "texto_retido",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "revisao_resultado",
               "displayName": "revisao_resultado",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "revisao_problemas",
               "displayName": "revisao_problemas",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "escalonado",
               "displayName": "escalonado",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "boolean",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "motivo_escalonamento",
               "displayName": "motivo_escalonamento",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "regra_decisao",
               "displayName": "regra_decisao",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "confianca",
               "displayName": "confianca",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "number",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "tokens_entrada",
               "displayName": "tokens_entrada",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "number",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "tokens_saida",
               "displayName": "tokens_saida",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "number",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "tokens_total",
               "displayName": "tokens_total",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "number",
-              "readOnly": false,
-              "removed": false
+              "display": true
             },
             {
               "id": "registrado_em",
               "displayName": "registrado_em",
-              "required": false,
-              "defaultMatch": false,
-              "display": true,
               "type": "string",
-              "readOnly": false,
-              "removed": false
+              "display": true
             }
           ]
         },
         "options": {}
+      }
+    },
+    {
+      "id": "1302b222-2222-4222-8222-222222222222",
+      "name": "Canal é Formulário?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5060,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cform",
+              "leftValue": "={{ $('Consolidar Demanda Revisada').item.json.canal_resposta }}",
+              "rightValue": "form",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1303c333-3333-4333-8333-333333333333",
+      "name": "Tela de Confirmação (Cidadão)",
+      "webhookId": "050956d7-499e-4c3a-ba4b-02970d5ac66b",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        5320,
+        180
+      ],
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head><meta charset=\"utf-8\"><title>Protocolo Registrado — SEMA-MT</title>\n<style>body{font-family:system-ui,sans-serif;background:#f4f6f8;padding:40px;color:#1e293b}.card{max-width:680px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 4px 18px rgba(0,0,0,.08)}h1{font-size:22px;color:#0f5132;margin-top:0}.proto{background:#e8f5e9;padding:10px 14px;border-radius:8px;font-weight:700;display:inline-block;margin-bottom:16px}pre{white-space:pre-wrap;font-family:inherit;line-height:1.55;background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #e2e8f0}</style>\n</head>\n<body><div class=\"card\">\n<h1>Manifestação Registrada — SEMA-MT</h1>\n<div class=\"proto\">Protocolo: {{ $('Consolidar Demanda Revisada').item.json.protocolo }} | Situação: {{ $('Consolidar Demanda Revisada').item.json.situacao }}</div>\n<pre>{{ $('Consolidar Demanda Revisada').item.json.resposta }}</pre>\n</div></body></html>",
+        "options": {
+          "responseCode": 200,
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "1202b222-2222-4222-8222-222222222222",
+      "name": "Canal é Gmail?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5320,
+        440
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cgmail",
+              "leftValue": "={{ $('Consolidar Demanda Revisada').item.json.canal_resposta }}",
+              "rightValue": "gmail",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1203c333-3333-4333-8333-333333333333",
+      "name": "Enviar Resposta Gmail",
+      "webhookId": "6a330939-b6f3-4381-99ef-d365b3b90b32",
+      "disabled": false,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        5580,
+        320
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Consolidar Demanda Revisada').item.json.email }}",
+        "subject": "=[SEMA-MT] Protocolo {{ $('Consolidar Demanda Revisada').item.json.protocolo }} — {{ $('Consolidar Demanda Revisada').item.json.assunto }}",
+        "emailType": "text",
+        "message": "={{ $('Consolidar Demanda Revisada').item.json.resposta }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Google Gmail SEMA"
+        }
       }
     },
     {
@@ -892,8 +1099,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        3740,
-        340
+        5580,
+        540
       ],
       "parameters": {
         "mode": "manual",
@@ -901,39 +1108,39 @@
         "assignments": {
           "assignments": [
             {
-              "id": "043605d5-150a-42a7-a888-9924d97d5fa8",
+              "id": "k1",
               "name": "protocolo",
-              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }}",
+              "value": "={{ $('Consolidar Demanda Revisada').item.json.protocolo }}",
               "type": "string"
             },
             {
-              "id": "ad09eb23-3c3b-4e6c-ab0f-5b1ae235264f",
+              "id": "k2",
               "name": "situacao",
-              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.situacao }}",
+              "value": "={{ $('Consolidar Demanda Revisada').item.json.situacao }}",
               "type": "string"
             },
             {
-              "id": "bae1358d-1146-40bb-aa53-bfc25ed6ddc4",
+              "id": "k3",
               "name": "resposta",
-              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.resposta }}",
+              "value": "={{ $('Consolidar Demanda Revisada').item.json.resposta }}",
               "type": "string"
             },
             {
-              "id": "a07504da-ca73-4493-aeb4-8abca536a505",
+              "id": "k4",
               "name": "categoria",
-              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.categoria }}",
+              "value": "={{ $('Consolidar Demanda Revisada').item.json.categoria }}",
               "type": "string"
             },
             {
-              "id": "621db1da-647c-4483-a6ea-cd6252227406",
+              "id": "k5",
               "name": "prioridade",
-              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.prioridade }}",
+              "value": "={{ $('Consolidar Demanda Revisada').item.json.prioridade }}",
               "type": "string"
             },
             {
-              "id": "cfd920ec-4352-4670-a1e3-645c6c26bac5",
+              "id": "k6",
               "name": "escalonado",
-              "value": "={{ Boolean($('Validar Protocolo e Somar Tokens').item.json.escalonado) }}",
+              "value": "={{ Boolean($('Consolidar Demanda Revisada').item.json.escalonado) }}",
               "type": "boolean"
             }
           ]
@@ -947,8 +1154,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        3980,
-        340
+        5820,
+        540
       ],
       "parameters": {
         "respondWith": "firstIncomingItem",
@@ -960,6 +1167,28 @@
   ],
   "connections": {
     "Webhook Recepção": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formulário do Cidadão": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger (Caixa da Central)": {
       "main": [
         [
           {
@@ -1032,6 +1261,17 @@
       "main": [
         [
           {
+            "node": "Ler Contador Diário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ler Contador Diário": {
+      "main": [
+        [
+          {
             "node": "Aplicar Regras Fixas e Protocolo",
             "type": "main",
             "index": 0
@@ -1040,6 +1280,17 @@
       ]
     },
     "Aplicar Regras Fixas e Protocolo": {
+      "main": [
+        [
+          {
+            "node": "Salvar Contador Diário",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar Contador Diário": {
       "main": [
         [
           {
@@ -1073,6 +1324,57 @@
       ]
     },
     "Validar Protocolo e Somar Tokens": {
+      "main": [
+        [
+          {
+            "node": "Resposta Retida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Resposta Retida?": {
+      "main": [
+        [
+          {
+            "node": "Aguardar Aprovação Humana (Form)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Consolidar Demanda Revisada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguardar Aprovação Humana (Form)": {
+      "main": [
+        [
+          {
+            "node": "Aplicar Decisão do Servidor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aplicar Decisão do Servidor": {
+      "main": [
+        [
+          {
+            "node": "Consolidar Demanda Revisada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consolidar Demanda Revisada": {
       "main": [
         [
           {
@@ -1127,6 +1429,42 @@
       "main": [
         [
           {
+            "node": "Canal é Formulário?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal é Formulário?": {
+      "main": [
+        [
+          {
+            "node": "Tela de Confirmação (Cidadão)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Canal é Gmail?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Canal é Gmail?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Resposta Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
             "node": "Formatar Contrato JSON",
             "type": "main",
             "index": 0
@@ -1152,7 +1490,7 @@
     "executionOrder": "v1"
   },
   "pinData": null,
-  "versionId": "9880f965-9b19-4045-a1f5-d6289af6665a",
+  "versionId": "554fc178-cede-4ebf-a2e8-ee7b76d8ed82",
   "meta": null,
   "tags": []
 }

@@ -1,36 +1,36 @@
 # Relatório Diário da Central de Demandas Ambientais — SEMA-MT
 
 - **Data de referência:** 2026-12-06
-- **Horário de fechamento:** 06/12/2026 11:09:40 (`America/Cuiaba`)
+- **Horário de fechamento:** 06/12/2026 13:54:10 (`America/Cuiaba`)
 - **Período:** Últimas 24 horas
 
 ## Síntese do Dia
 
-Nas últimas 24 horas, a Central de Demandas da SEMA-MT registrou 22 demandas, com predominância de denúncias (7), seguidas por licenciamentos (4), CAR e informações (3 cada), outorgas e demandas fora de competência (2 cada) e autos de infração (1). Quanto à prioridade, foram contabilizadas 4 demandas urgentes, 11 normais e 7 de baixa prioridade. Em relação à situação, 14 foram respondidas automaticamente e 8 permaneciam aguardando atendimento. O período também registrou 9 casos escalonados, nenhuma resposta retida e 1 falha. O volume total foi de 54.019 tokens, com média de 2.455,4 tokens por demanda.
+Nas últimas 24 horas, a Central de Demandas da SEMA-MT registrou 28 demandas, com maior volume em DENÚNCIA (8), seguido por LICENCIAMENTO e CAR (5 cada), OUTORGA (4), INFORMAÇÃO (3), FORA_DE_COMPETÊNCIA (2) e AUTO_DE_INFRACAO (1). Quanto à prioridade, foram contabilizadas 14 demandas normais, 9 de baixa prioridade e 5 urgentes. Em relação à situação, 17 foram respondidas automaticamente, 9 aguardavam atendimento, 1 estava em análise técnica e 1 foi respondida após revisão humana. Também foram registrados 11 casos escalonados, 1 resposta retida e 1 falha, com total de 68.228 tokens processados e média de 2.436,7 tokens por demanda.
 
 ## Resumo Geral e Consumo de Tokens
 
 | Métrica | Valor |
 | --- | ---: |
-| Demandas válidas registradas | 22 |
-| Casos encaminhados à equipe humana | 9 |
-| Respostas retidas para revisão humana | 0 |
+| Demandas válidas registradas | 28 |
+| Casos encaminhados à equipe humana | 11 |
+| Respostas retidas para revisão humana | 1 |
 | Falhas registradas nos workflows | 1 |
-| Tokens de entrada (demandas) | 44171 |
-| Tokens de saída (demandas) | 9848 |
-| **Total de tokens nas demandas** | **54019** |
-| **Média de tokens por demanda** | **2455.4** |
-| Tokens gastos na síntese deste relatório | 531 |
+| Tokens de entrada (demandas) | 55840 |
+| Tokens de saída (demandas) | 12388 |
+| **Total de tokens nas demandas** | **68228** |
+| **Média de tokens por demanda** | **2436.7** |
+| Tokens gastos na síntese deste relatório | 640 |
 
 ## Demandas por Categoria
 
 | Categoria | Quantidade |
 | --- | ---: |
-| DENUNCIA | 7 |
-| LICENCIAMENTO | 4 |
-| CAR | 3 |
+| DENUNCIA | 8 |
+| LICENCIAMENTO | 5 |
+| CAR | 5 |
+| OUTORGA | 4 |
 | INFORMACAO | 3 |
-| OUTORGA | 2 |
 | FORA_DE_COMPETENCIA | 2 |
 | AUTO_DE_INFRACAO | 1 |
 
@@ -38,16 +38,18 @@ Nas últimas 24 horas, a Central de Demandas da SEMA-MT registrou 22 demandas, c
 
 | Prioridade | Quantidade |
 | --- | ---: |
-| NORMAL | 11 |
-| BAIXA | 7 |
-| URGENTE | 4 |
+| NORMAL | 14 |
+| BAIXA | 9 |
+| URGENTE | 5 |
 
 ## Demandas por Situação
 
 | Situação | Quantidade |
 | --- | ---: |
-| RESPONDIDA AUTOMATICAMENTE | 14 |
-| AGUARDANDO ATENDIMENTO | 8 |
+| RESPONDIDA AUTOMATICAMENTE | 17 |
+| AGUARDANDO ATENDIMENTO | 9 |
+| EM ANALISE TECNICA | 1 |
+| RESPONDIDA APOS REVISAO HUMANA | 1 |
 
 ## Casos Encaminhados à Equipe Humana
 
@@ -62,10 +64,14 @@ Nas últimas 24 horas, a Central de Demandas da SEMA-MT registrou 22 demandas, c
 | SEMA-20261206-00030 | whatsapp | BAIXA | Ouvidoria Setorial | Encaminhamento humano indicado na análise contextual |
 | SEMA-20261206-00032 | email | URGENTE | Coordenadoria de Fiscalização | Emergência / dano ambiental em andamento |
 | SEMA-20261206-00049 | assistente_chat | NORMAL | CAR | Solicitação de atendimento humano para esclarecimento de pendência relacionada a CAR suspenso. |
+| SEMA-20261206-00055 | assistente_chat | NORMAL | Central de Atendimento SEMA-MT (Equipe Técnica) | Solicitação encaminhada para análise humana |
+| SEMA-20261206-00058 | gmail | URGENTE | Coordenadoria de Fiscalização | Emergência / dano ambiental em andamento |
 
 ## Respostas Retidas para Revisão
 
-_Nenhuma resposta retida pela revisão no período._
+| Protocolo | Categoria | Observação da Revisão |
+| --- | --- | --- |
+| SEMA-20261206-00057 | OUTORGA | Retenção acionada para validação do fluxo de aprovação humana (Extensão 14). |
 
 ## Falhas Registradas no Período
 

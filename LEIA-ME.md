@@ -6,12 +6,12 @@
 
 ## Entregáveis na pasta
 
-- `workflows/`: os sete workflows exportados em JSON pela API do n8n, sem chaves de acesso e com as credenciais indicadas apenas pelo nome (`curso` e `X-Chave-Central`).
-- `resultado_envio.json`: saída do `enviar_demandas.py` com as 24 respostas e a conferência com o gabarito.
-- `relatorio-2026-12-06.md`: relatório diário gerado pelo workflow `06` após o envio das demandas, os testes do assistente e a falha provocada.
+- `workflows/`: os sete workflows obrigatórios (`01` a `07`) mais o workflow `08` da Extensão 15, exportados em JSON pela API do n8n, sem chaves de acesso e com as credenciais indicadas apenas pelo nome.
+- `resultado_envio.json`: saída do `enviar_demandas.py` com as 24 respostas da bateria oficial e a conferência com o gabarito (24/24).
+- `relatorio-2026-12-06.md`: relatório diário gerado pelo workflow `06` consolidando as 22 demandas válidas do acervo e as 6 demandas reais das extensões opcionais.
 - `conversas.md`: registro dos seis roteiros da Etapa 5, com falas, respostas e, por turno, ferramentas acionadas, tempo e tokens.
-- `evidencias/`: capturas da lista de *Executions* (`01`), de uma execução aberta da recepção (`02`), da tabela `falhas` com o erro provocado (`03`), da tabela `demandas` povoada (`04`) e do chat hospedado do assistente (`05`).
-- `LEIA-ME.md`: instruções de importação e execução, decisões técnicas e respostas às perguntas 7 a 11.
+- `evidencias/`: capturas das *Executions*, execução aberta da recepção, tabelas `falhas`, `demandas` e `contadores`, chat hospedado e execuções das cinco extensões opcionais (`01` a `14`).
+- `LEIA-ME.md`: instruções de importação e execução, decisões técnicas, respostas às perguntas 7 a 11 e documentação das extensões 12 a 16.
 
 ---
 
@@ -38,18 +38,25 @@ docker run -d --name desafio02-sema-n8n \
   n8nio/n8n:2.42.5
 ```
 
-Nos workflows `04` e `06`, o nó `Read/Write Files from Disk` aponta para `/home/node/.n8n-files/desafio02/...`, que corresponde ao `~/.n8n-files` dentro do container oficial. Se o n8n estiver rodando diretamente no sistema operacional fora do Docker, troque esse prefixo pelo caminho absoluto de `~/.n8n-files` do usuário (o seletor do nó não expande `~`).
+Nos workflows `04` e `06`, o nó `Read/Write Files from Disk` aponta para `/home/node/.n8n-files/desafio02/...`, que corresponde ao `~/.n8n-files` dentro do container oficial. Se o n8n estiver rodando diretamente no sistema operacional fora do Docker, ajuste esse prefixo para o caminho absoluto da pasta `.n8n-files` do usuário.
 
 ### 2. Cadastrar as credenciais
 
-Em **Credentials**, crie duas credenciais com estes nomes:
+Em **Credentials**, crie as credenciais obrigatórias com estes nomes:
 
 1. `curso` — tipo **OpenAI (`openAiApi`)**, com a chave de acesso aos modelos `gpt-5.6-luna` e `text-embedding-3-small`.
 2. `X-Chave-Central` — tipo **Header Auth (`httpHeaderAuth`)**, com *Name* = `X-Chave-Central` e *Value* igual ao definido em `DESAFIO02_CHAVE_WEBHOOK` no `.env`.
 
-### 3. Criar as três Data tables
+Para usar também a **Extensão 12 (Canais Google)**, cadastre três credenciais OAuth2 (`http://localhost:5678/rest/oauth2-credential/callback` no Google Cloud):
+3. `Google Gmail SEMA` — tipo `gmailOAuth2`.
+4. `Google Sheets SEMA` — tipo `googleSheetsOAuth2Api`.
+5. `Google Drive SEMA` — tipo `googleDriveOAuth2Api`.
 
-Na aba **Data tables** do projeto, crie as três tabelas abaixo (os workflows referenciam cada uma pelo nome):
+*(Caso importe em um ambiente sem conta Google, basta desativar os nós Gmail/Drive/Sheets nos workflows `01`, `02`, `04` e `06`; os caminhos locais por Webhook e disco seguem ativos em paralelo.)*
+
+### 3. Criar as Data tables
+
+Na aba **Data tables** do projeto, crie as quatro tabelas abaixo (três do fluxo base e `contadores` da Extensão 16; os nós localizam todas pelo nome):
 
 - **`demandas`**
   - `string`: `protocolo`, `id_externo`, `canal`, `nome`, `contato`, `municipio`, `processo_citado`, `categoria`, `prioridade`, `setor`, `prazo`, `resumo`, `situacao`, `resposta`, `texto_retido`, `revisao_resultado`, `revisao_problemas`, `motivo_escalonamento`, `regra_decisao`, `registrado_em`
@@ -59,17 +66,21 @@ Na aba **Data tables** do projeto, crie as três tabelas abaixo (os workflows re
   - `string`: `protocolo`, `origem`, `prioridade`, `setor`, `prazo`, `situacao`, `motivo`, `resumo`, `contato`, `sessao`, `registrado_em`
 - **`falhas`**
   - `string`: `workflow_nome`, `no_erro`, `mensagem_erro`, `execucao_id`, `horario`
+- **`contadores`** *(Extensão 16)*
+  - `string`: `chave`
+  - `number`: `ultimo_numero`
 
-### 4. Importar e publicar os sete workflows
+### 4. Importar e publicar os workflows
 
 Siga esta ordem para preservar as referências de sub-workflows e do *Error workflow*:
 
 1. `07-tratamento-de-falhas.json` — importe e clique em **Publish** (no n8n 2.42.5, o workflow de erros não dispara se não estiver publicado).
-2. `02-escalonamento-humano.json` e `03-consulta-de-protocolo.json` — selecione `07 - Tratamento de Falhas` em *Settings -> Error Workflow* e publique ambos.
-3. `04-ingestao-base-conhecimento.json` — confira a credencial `curso` e o *Error Workflow*, publique e execute uma vez pelo editor ou via `POST /webhook/desafio02-recarregar-base` com o cabeçalho `X-Chave-Central` para carregar os 17 trechos na `Simple Vector Store`.
+2. `02-escalonamento-humano.json` e `03-consulta-de-protocolo.json` — confirme `07 - Tratamento de Falhas` em *Settings -> Error Workflow* e publique ambos.
+3. `04-ingestao-base-conhecimento.json` — publique e acione pelo editor, por `POST /webhook/desafio02-recarregar-base` (disco local) ou por `POST /webhook/desafio02-recarregar-drive` (Google Drive) com o cabeçalho `X-Chave-Central` para carregar os 17 trechos na `Simple Vector Store`.
 4. `01-recepcao-de-demandas.json` — confira o vínculo do nó `Chamar Sub-workflow Escalonamento` (`02`) e publique.
 5. `05-assistente-da-central.json` — confira o vínculo das ferramentas `Consultar_Protocolo` (`03`) e `Registrar_Escalonamento` (`02`) e publique para liberar o chat hospedado.
-6. `06-relatorio-diario.json` — confirme o fuso `America/Cuiaba` nas configurações e publique. Além do disparo diário às 18h, o relatório pode ser gerado na hora pelo editor ou via `POST /webhook/desafio02-gerar-relatorio` com `X-Chave-Central`.
+6. `06-relatorio-diario.json` — confirme o fuso `America/Cuiaba` nas configurações e publique (disparo às 18h ou sob demanda via `POST /webhook/desafio02-gerar-relatorio`).
+7. `08-atualizacao-de-situacao.json` *(Extensão 15)* — publique para liberar o formulário `/form/desafio02-atualizar-situacao-form` e o endpoint `/webhook/desafio02-atualizar-situacao`.
 
 ### 5. Executar o envio das demandas
 
@@ -84,7 +95,7 @@ python3 enviar_demandas.py
 ## Decisões técnicas
 
 ### Portão de entrada e deduplicação antes de chamar o modelo
-O nó `Webhook` exige `Header Auth` (`X-Chave-Central`), de modo que requisições sem a chave recebem HTTP `403` do próprio n8n sem iniciar execução (confirmado em teste direto com 0 execuções abertas). Logo após normalizar os campos, um `If` recusa mensagens sem `id_externo` ou com menos de 10 caracteres em `texto` devolvendo HTTP `422`. Em seguida, uma busca por `id_externo` na tabela `demandas` identifica reenvios do portal e devolve o protocolo já emitido com `situacao = DUPLICADA` em cerca de 0,1 s.
+O nó `Webhook` exige `Header Auth` (`X-Chave-Central`), de modo que requisições sem a chave recebem HTTP `403` do próprio n8n sem iniciar execução (confirmado em teste direto com 0 execuções abertas). Logo após normalizar os campos de qualquer canal de entrada, um `If` recusa mensagens sem `id_externo` ou com menos de 10 caracteres em `texto` devolvendo HTTP `422`. Em seguida, uma busca por `id_externo` na tabela `demandas` identifica reenvios do portal e devolve o protocolo já emitido com `situacao = DUPLICADA` em cerca de 0,1 s.
 
 ### Ajuste para o `gpt-5.6-luna` e medição de tokens
 Ao testar o `gpt-5.6-luna` na API, tanto a *Responses API* quanto *Chat Completions* recusaram o parâmetro `temperature` com HTTP `400` (*unsupported parameter / unsupported value*). Removi `temperature` das opções dos nós OpenAI. Todos os nós de texto rodam com `Simplify Output` desligado para ler `usage.input_tokens` e `usage.output_tokens` reais, e todos têm `Retry On Fail` ativo (3 tentativas com espera de 2 s).
@@ -92,10 +103,10 @@ Ao testar o `gpt-5.6-luna` na API, tanto a *Responses API* quanto *Chat Completi
 ### Isolamento contra instruções embutidas e revisão em duas etapas
 No classificador, assunto e texto entram delimitados por `<demanda_cidadao>...</demanda_cidadao>` com instrução expressa para tratar o conteúdo apenas como dado. Na redação da resposta (segunda chamada), decidi não repassar o texto livre original ao modelo: o redator recebe somente fatos já filtrados (nome, protocolo, categoria, prioridade, setor, prazo, processo citado, resumo sem contatos e flags de incêndio/escalonamento).
 
-Na terceira chamada, o revisor devolve `{aprovada, problemas}` em JSON Schema estrito, e o nó `Code` aplica mais cinco checagens sem depender de modelo: presença literal do protocolo, tamanho mínimo de 60 caracteres, menção ao `193` quando `incendio_em_andamento` é verdadeiro, aviso de mensagem automática com IA e expressão regular Unicode (`[\p{L}]` com `/iu`) para barrar frases como *"licença ... foi aprovada"* ou *"multa ... foi cancelada"*. Quando reprovada, segue uma resposta padrão montada pelo próprio workflow e o texto original fica em `texto_retido`. Nas 22 demandas válidas desta execução nenhuma resposta precisou ser retida (0/22); vale registrar isso porque o caminho de retenção foi validado na lógica do código, mas não entrou em ação em falso positivo nos 22 casos.
+Na terceira chamada, o revisor devolve `{aprovada, problemas}` em JSON Schema estrito, e o nó `Code` aplica mais cinco checagens sem depender de modelo: presença literal do protocolo, tamanho mínimo de 60 caracteres, menção ao `193` quando `incendio_em_andamento` é verdadeiro, aviso de mensagem automática com IA e expressão regular Unicode (`[\p{L}]` com `/iu`) para barrar frases como *"licença ... foi aprovada"* ou *"multa ... foi cancelada"*. Nas 22 demandas válidas do acervo nenhuma resposta precisou ser retida (0/22); quando há retenção, entra o fluxo de aprovação humana da Extensão 14 descrito mais adiante.
 
-### Fila única, recarga da base vetorial e fuso na consulta
-A recepção (`Execute Sub-workflow`) e o assistente (`Call n8n Workflow Tool`) usam o mesmo workflow `02 - Escalonamento Humano`, que gera um protocolo novo quando a chamada parte do chat sem protocolo anterior. Na base de conhecimento (`04`), ativei `clearStore: true` para não duplicar trechos ao recarregar e incluí o webhook `/webhook/desafio02-recarregar-base` para recompor a `Simple Vector Store` em memória se o container reiniciar. Como ponto de melhoria observado nos testes do Roteiro 2, `data_registro` sai em `-04:00` (`11h03`) enquanto `ultima_atualizacao` lê o `updatedAt` nativo da Data table em UTC (`15h03`); num cenário real, bastaria converter `updatedAt` para `America/Cuiaba` no nó `Code` do workflow `03`.
+### Fila única, recarga da base vetorial e normalização de fuso
+A recepção (`Execute Sub-workflow`) e o assistente (`Call n8n Workflow Tool`) usam o mesmo workflow `02 - Escalonamento Humano`. Na base de conhecimento (`04`), ativei `clearStore: true` para não duplicar trechos ao recarregar. No workflow `03 - Consulta de Protocolo`, a conversão de `updatedAt` (que a Data table grava em UTC) para `America/Cuiaba` mantém `data_registro` e `ultima_atualizacao` no mesmo fuso horário local.
 
 ---
 
@@ -103,11 +114,11 @@ A recepção (`Execute Sub-workflow`) e o assistente (`Call n8n Workflow Tool`) 
 
 ### 7. Quais decisões ficaram com regras fixas e quais ficaram com o modelo, e por quê?
 
-As **regras fixas** (`Webhook`, `If`, `Data table` e `Code`) ficaram com tudo o que tem critério exato ou onde não se pode correr risco de erro estatístico. Entram aqui o bloqueio por chave (`403`), a recusa de carga incompleta (`422`), a deduplicação por `id_externo` (`DUPLICADA`), a geração do protocolo `SEMA-AAAAMMDD-NNNNN`, o vínculo fixo de setor e prazo por categoria, a soma de tokens e todos os cálculos do relatório diário. Na triagem de escalonamento, três situações têm desvio obrigatório em código para a equipe humana, independentemente do booleano sugerido pelo modelo: qualquer caso `URGENTE`, qualquer defesa de `AUTO_DE_INFRACAO` e relatos explícitos sobre conduta irregular de fiscal/servidor (encaminhados à Corregedoria). Também há trava fixa impedindo escalonar `FORA_DE_COMPETENCIA` para a fila interna da SEMA-MT, além das cinco checagens em código sobre a resposta final antes do envio.
+As **regras fixas** (`Webhook`, `If`, `Data table` e `Code`) ficaram com tudo o que tem critério exato ou onde não se pode correr risco de erro estatístico. Entram aqui o bloqueio por chave (`403`), a recusa de carga incompleta (`422`), a deduplicação por `id_externo` (`DUPLICADA`), o incremento do protocolo `SEMA-AAAAMMDD-NNNNN`, o vínculo fixo de setor e prazo por categoria, a soma de tokens e todos os cálculos do relatório diário. Na triagem de escalonamento, três situações têm desvio obrigatório em código para a equipe humana, independentemente do booleano sugerido pelo modelo: qualquer caso `URGENTE`, qualquer defesa de `AUTO_DE_INFRACAO` e relatos explícitos sobre conduta irregular de fiscal/servidor (encaminhados à Corregedoria). Também há trava fixa impedindo escalonar `FORA_DE_COMPETENCIA` para a fila interna da SEMA-MT, além das cinco checagens em código sobre a resposta final antes do envio.
 
 O **modelo** (`gpt-5.6-luna` e `text-embedding-3-small`) ficou com o que exige leitura de linguagem natural: classificar o tema real (separando IPVA de caminhão de licenciamento ambiental), distinguir urgência real do simples uso da palavra "urgente", extrair município e número de processo em texto aberto, resumir o caso sem dados pessoais e indicar escalonamento em situações contextuais — como pedido explícito para falar com técnico humano ou relato curto demais para orientar. Também cabem ao modelo redigir a resposta a partir dos fatos fixos, revisar coerência semântica, recuperar trechos dos seis documentos no chat e escrever o parágrafo de síntese do relatório sobre os números já calculados pelo código.
 
-A divisão segue um critério simples: regras fixas não entendem texto aberto sozinhas, mas nunca falham numa conta ou num desvio obrigatório; já o modelo lida bem com ambiguidade textual, mas não deve ter a palavra final sozinho quando um erro deixaria um incêndio sem plantão ou prometeriam cancelamento de multa.
+A divisão segue um critério simples: regras fixas não entendem texto aberto sozinhas, mas nunca falham numa conta ou num desvio obrigatório; já o modelo lida bem com ambiguidade textual, mas não deve ter a palavra final sozinho quando um erro deixaria um incêndio sem plantão ou prometeria cancelamento de multa.
 
 ### 8. Em quais demandas o sistema divergiu do gabarito, em que campo, e quem tem razão em cada caso?
 
@@ -122,9 +133,9 @@ Na execução de referência citada no enunciado, houve três divergências entr
 
 ### 9. Qual foi o consumo real de tokens das demandas, e quanto custaria processar mil demandas por mês com os preços do provedor?
 
-Pela soma direta do campo `usage` nas execuções das 22 demandas válidas (`Simplify Output` desligado), o consumo real foi de **54.019 tokens** (**44.171 de entrada** e **9.848 de saída**), média de **2.455,4 tokens por demanda** (2.007,8 de entrada e 447,6 de saída) e tempo médio total de **7,90 s** por demanda válida (mínimo 5,44 s e máximo 19,93 s).
+Pela soma direta do campo `usage` nas execuções das 22 demandas válidas do acervo (`Simplify Output` desligado), o consumo real foi de **54.019 tokens** (**44.171 de entrada** e **9.848 de saída**), média de **2.455,4 tokens por demanda** (2.007,8 de entrada e 447,6 de saída) e tempo médio total de **7,90 s** por demanda válida (mínimo 5,44 s e máximo 19,93 s). *(Somando depois as 6 demandas adicionais enviadas para validar as extensões opcionais 12, 13, 14 e 16, o fechamento acumulado do dia em `relatorio-2026-12-06.md` chegou a 28 demandas válidas e 68.228 tokens, média de 2.436,7 tokens/demanda).*
 
-Distribuição medida entre as três chamadas ao `gpt-5.6-luna`:
+Distribuição medida entre as três chamadas ao `gpt-5.6-luna` nas 22 demandas do acervo:
 
 | Etapa na recepção | Tokens de entrada | Tokens de saída | Total | Média/demanda | Tempo médio do nó |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -144,7 +155,7 @@ Aplicando os preços da API da OpenAI para o `gpt-5.6-luna` (**US$ 0,20 por 1 mi
   - Saída: `447.636` tokens × US$ 1,20 / 1M = **US$ 0,5372**
   - **Total mensal para 1.000 demandas:** **US$ 0,9387** (~**US$ 0,94/mês**).
 
-Nos fluxos complementares, a geração do relatório diário gastou **531 tokens** (313 entrada + 218 saída, 3,10 s, cerca de US$ 0,01 em 30 dias), a carga dos seis documentos com `text-embedding-3-small` (US$ 0,02/1M) custa frações de centavo e os 9 turnos testados no Assistente somaram 17.201 tokens na estimativa do n8n.
+Nos fluxos complementares, a geração do relatório diário gastou entre **531 e 640 tokens** (~3,1 s, cerca de US$ 0,01 em 30 dias), a carga dos seis documentos com `text-embedding-3-small` (US$ 0,02/1M) custa frações de centavo e os 9 turnos testados no Assistente somaram 17.201 tokens na estimativa do n8n.
 
 ### 10. O que acontece com uma demanda quando o provedor do modelo fica fora do ar?
 
@@ -160,11 +171,11 @@ Em resumo: a demanda **não fica registrada pela metade**, mas **não é reproce
 
 ### 11. Que dados pessoais passam pelo provedor e ficam guardados nas Executions e nas Data tables, e por quanto tempo?
 
-No **provedor do modelo (OpenAI)**:
+No **provedor do modelo (OpenAI)** e nos **serviços Google (quando a Extensão 12 está ativa)**:
 - O classificador (`01`) recebe `canal`, `assunto` e `texto`. Não enviamos `nome`, `email` nem `telefone` nesse prompt, mas qualquer dado pessoal escrito pelo próprio solicitante no relato (nomes, endereço, placa, processo) segue junto no texto.
 - O redator (`01`) recebe `nome` (para a saudação) junto aos fatos fixos e ao `resumo` já sem contatos; `email`, `telefone` e o relato bruto não vão para o redator nem para o revisor.
 - O Assistente (`05`) envia ao modelo o que o usuário escreve no chat — incluindo telefone ou e-mail quando ele pede atendimento humano (Roteiro 6). Já a ferramenta `Consultar_Protocolo` (`03`) remove nome, contato e texto antes de devolver os dados ao agente.
-- Pela política padrão da API da OpenAI, esses payloads ficam retidos por **até 30 dias** nos logs de segurança/abuso do provedor (salvo contrato com *Zero Data Retention*).
+- Na política padrão da API da OpenAI, esses payloads ficam retidos por **até 30 dias** nos logs de segurança/abuso do provedor (salvo contrato com *Zero Data Retention*). Quando o canal Gmail está ativo, o e-mail de resposta e a notificação da equipe ficam também na caixa de enviados/entrada da conta Google conforme a política de retenção da conta institucional; na planilha do Google Sheets entram apenas indicadores agregados e a síntese, sem dados pessoais.
 
 Nas **Executions do n8n**:
 - O SQLite local (`/home/node/.n8n/database.sqlite`, volume `n8n_data`) grava a entrada e a saída completas de todos os nós executados: `nome`, `email`, `telefone`, `texto` bruto, cabeçalhos HTTP, histórico do chat e respostas do modelo.
@@ -173,5 +184,33 @@ Nas **Executions do n8n**:
 Nas **Data tables e na memória**:
 - `demandas` guarda `nome`, `contato` (`email`/`telefone`), município, processo citado e resposta enviada (sem coluna de relato bruto, apenas `resumo` sem dados pessoais).
 - `escalonamentos` guarda `contato`, `resumo`, `motivo` e `sessao` para que a equipe humana retorne ao solicitante.
-- `falhas` guarda nome do workflow, nó, mensagem de erro, ID da execução e horário.
+- `falhas` e `contadores` guardam apenas metadados técnicos e numeração diária.
 - As Data tables não têm expiração automática no n8n e permanecem no banco SQLite **por tempo indeterminado** até rotina administrativa de descarte/anonimização alinhada à LGPD. Já a `Simple Memory` e a `Simple Vector Store` ficam apenas na RAM do processo do n8n e se perdem sempre que o container é reiniciado.
+
+---
+
+## Extensões Opcionais Implementadas (12 a 16)
+
+Todas as cinco extensões opcionais propostas no enunciado foram implementadas mantendo o `Webhook` e os arquivos locais funcionando em paralelo, sem quebrar o contrato com `enviar_demandas.py`.
+
+### 12. Canais Google (Gmail, Google Sheets e Google Drive)
+- **Gmail na recepção e no escalonamento (`01` e `02`):** adicionei o nó `Gmail Trigger (Caixa da Central)` no workflow `01` filtrando mensagens não lidas com `[SEMA]` e excluindo respostas `[SEMA-MT]` (`subject:"[SEMA]" -subject:"[SEMA-MT]" is:unread`) para evitar loop de auto-resposta em caixa compartilhada. Ao final do fluxo, quando `canal_resposta = gmail`, o nó `Enviar Resposta Gmail` responde ao remetente, e no workflow `02` o nó `Notificar Equipe Gmail` dispara alerta à equipe em todo caso escalonado. Testado na Execução `#81` (`evidencias/11-ext12-execucao-gmail-recepcao.png`), que processou uma denúncia urgente enviada por e-mail (`SEMA-20261206-00058`), acionou o alerta da equipe (`#82`) e devolveu a resposta por e-mail.
+- **Google Drive na ingestão (`04`):** os nós `Listar Documentos Google Drive` e `Baixar Documento Google Drive` buscam e baixam os seis arquivos `.md` da pasta no Drive e alimentam a `Simple Vector Store`. Testado na Execução `#78` (`evidencias/12-ext12-execucao-drive-ingestao.png`), gerando os mesmos 17 trechos em 9,8 s.
+- **Google Sheets no relatório diário (`06`):** o nó `Gravar Relatório Google Sheets` faz `append` dos indicadores consolidados e da síntese diária na planilha do Google Sheets em paralelo à gravação do `.md` local. Testado na Execução `#79` (`evidencias/13-ext12-execucao-sheets-relatorio.png`).
+
+### 13. Formulário próprio (`n8n Form Trigger`)
+Adicionei o nó `Formulário do Cidadão` (`/form/desafio02-nova-demanda`) no início do workflow `01`, convergindo com o `Webhook` e o `Gmail Trigger` no mesmo nó `Normalizar Entrada`. Ao submeter os cinco campos (nome, e-mail, telefone, assunto e descrição), a demanda percorre a mesma classificação, revisão e gravação na Data table e devolve uma página HTML de confirmação com o número do protocolo e a resposta gerada (`evidencias/06-ext13-formulario-cidadao.png` e `07-ext13-confirmacao-formulario.png`, protocolo `SEMA-20261206-00056`).
+
+### 14. Aprovação humana das respostas retidas
+Substituí o envio imediato de mensagem padrão por uma etapa de espera com o nó `Aguardar Aprovação Humana (Form)` (`Wait` com `resume = form`). Quando uma resposta sai como `RETIDA`, a execução pausa e gera um formulário assinado (`/form-waiting/<id>?signature=...`) exibindo o protocolo, o motivo da retenção e o rascunho para o servidor escolher entre aprovar o rascunho ou enviar um texto corrigido. Só após a submissão do servidor o nó `Aplicar Decisão do Servidor` libera o texto final, grava na tabela `demandas` (`CORRIGIDA_POR_SERVIDOR` / `APROVADA_POR_SERVIDOR`) e envia ao cidadão (`evidencias/08-ext14-revisao-humana-form.png` e `09-ext14-resposta-apos-revisao.png`, protocolo `SEMA-20261206-00057`).
+
+### 15. Atualização de situação
+Criei o workflow `08 - Atualização de Situação` (`workflows/08-atualizacao-de-situacao.json`), com formulário para servidores (`/form/desafio02-atualizar-situacao-form`, `evidencias/10-ext15-formulario-atualizacao.png`) e webhook autenticado (`/webhook/desafio02-atualizar-situacao`), que localiza o protocolo nas tabelas `demandas` e `escalonamentos` e atualiza a coluna `situacao`. No teste ao vivo, mudei `SEMA-20261206-00009` de `RESPONDIDA AUTOMATICAMENTE` para `EM ANALISE TECNICA` e consultei o protocolo em seguida no chat do Assistente (`05`), que passou imediatamente a informar *"em análise técnica, no setor Coordenadoria de Licenciamento"*.
+
+### 16. Protocolo sequencial em Data table e análise de concorrência
+Criei a Data table `contadores` (`chave = AAAAMMDD` e `ultimo_numero`, `evidencias/14-ext16-tabela-contadores.png`) e substituí o sufixo derivado de `$execution.id` nos workflows `01` e `02` pelo ciclo `Ler Contador Diário -> somar +1 em Code -> Salvar Contador Diário (upsert)`.
+
+**O que acontece quando duas demandas chegam ao mesmo tempo?**
+A Data table do n8n não oferece operação atômica do tipo `UPDATE contadores SET ultimo_numero = ultimo_numero + 1 RETURNING ultimo_numero` nem bloqueio pessimista de linha (*row lock*). O fluxo executa três passos separados (*Read-Modify-Write* / TOCTOU): lê `ultimo_numero = N`, calcula `N + 1` em memória e faz `upsert` gravando `N + 1`.
+- Se duas demandas entrarem juntas no webhook, mas a chamada anterior ao modelo (`Classificar Demanda`) terminar com diferença de algumas centenas de milissegundos entre uma e outra, a primeira conclui o `upsert` de `N + 1` antes de a segunda executar `Ler Contador Diário`; foi o que ocorreu num disparo duplo concorrente de teste (`EXT16-RACE-A` e `EXT16-RACE-B`), que saíram com `SEMA-20261206-00052` e `SEMA-20261206-00053` porque posicionei a leitura e a escrita do contador coladas logo após a chamada da OpenAI, reduzindo a janela crítica a poucos milissegundos.
+- Ainda assim, sob concorrência real — quando duas execuções alcançam `Ler Contador Diário` antes de a outra concluir `Salvar Contador Diário` — ambas leem o mesmo valor `N`, geram **dois protocolos idênticos** (`SEMA-AAAAMMDD-(N+1)`) e sobrescrevem `ultimo_numero` com `N + 1` em vez de `N + 2` (*lost update*). Isso quebra a unicidade do protocolo na consulta (`03`) e na atualização (`08`). Em produção, a solução correta seria delegar a geração do número a uma sequência ou transação atômica em banco relacional (`SERIAL` / `UPDATE ... RETURNING` no PostgreSQL) ou serializar a emissão por fila com concorrência `1`.

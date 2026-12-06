@@ -172,7 +172,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Junta o parágrafo de síntese com as tabelas calculadas pelo nó Code anterior.\nconst ind = $('Calcular Indicadores das Últimas 24h').first().json;\nconst resp = $input.first().json;\n\nlet sintese = '';\nif (Array.isArray(resp.output)) {\n  const msg = resp.output.find(i => i.type === 'message');\n  const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n  if (c) sintese = String(c.text || '').trim();\n} else if (resp.choices?.[0]?.message?.content) {\n  sintese = String(resp.choices[0].message.content).trim();\n}\n\nconst u = resp.usage || {};\nconst tokensRelatorio = Number(u.input_tokens ?? u.prompt_tokens ?? 0) + Number(u.output_tokens ?? u.completion_tokens ?? 0);\n\nconst conteudo_markdown = `# Relatório Diário da Central de Demandas Ambientais — SEMA-MT\n\n- **Data de referência:** ${ind.data_arquivo}\n- **Horário de fechamento:** ${ind.gerado_em} (\\`America/Cuiaba\\`)\n- **Período:** Últimas 24 horas\n\n## Síntese do Dia\n\n${sintese}\n\n## Resumo Geral e Consumo de Tokens\n\n| Métrica | Valor |\n| --- | ---: |\n| Demandas válidas registradas | ${ind.total_demandas} |\n| Casos encaminhados à equipe humana | ${ind.total_escalonados} |\n| Respostas retidas para revisão humana | ${ind.total_retidas} |\n| Falhas registradas nos workflows | ${ind.total_falhas} |\n| Tokens de entrada (demandas) | ${ind.tokens_entrada} |\n| Tokens de saída (demandas) | ${ind.tokens_saida} |\n| **Total de tokens nas demandas** | **${ind.tokens_total}** |\n| **Média de tokens por demanda** | **${ind.media_tokens}** |\n| Tokens gastos na síntese deste relatório | ${tokensRelatorio} |\n\n## Demandas por Categoria\n\n${ind.md_categorias}\n\n## Demandas por Prioridade\n\n${ind.md_prioridades}\n\n## Demandas por Situação\n\n${ind.md_situacoes}\n\n## Casos Encaminhados à Equipe Humana\n\n${ind.md_escalonados}\n\n## Respostas Retidas para Revisão\n\n${ind.md_retidas}\n\n## Falhas Registradas no Período\n\n${ind.md_falhas}\n`;\n\nreturn [\n  {\n    json: {\n      nome_arquivo: ind.nome_arquivo,\n      conteudo_markdown,\n    },\n  },\n];\n"
+        "jsCode": "// Junta o parágrafo de síntese com as tabelas calculadas pelo nó Code anterior.\nconst ind = $('Calcular Indicadores das Últimas 24h').first().json;\nconst resp = $input.first().json;\n\nlet sintese = '';\nif (Array.isArray(resp.output)) {\n  const msg = resp.output.find(i => i.type === 'message');\n  const c = msg?.content?.find(x => x.type === 'output_text' || x.text !== undefined);\n  if (c) sintese = String(c.text || '').trim();\n} else if (resp.choices?.[0]?.message?.content) {\n  sintese = String(resp.choices[0].message.content).trim();\n}\n\nconst u = resp.usage || {};\nconst tokensRelatorio = Number(u.input_tokens ?? u.prompt_tokens ?? 0) + Number(u.output_tokens ?? u.completion_tokens ?? 0);\n\nconst conteudo_markdown = `# Relatório Diário da Central de Demandas Ambientais — SEMA-MT\n\n- **Data de referência:** ${ind.data_arquivo}\n- **Horário de fechamento:** ${ind.gerado_em} (\\`America/Cuiaba\\`)\n- **Período:** Últimas 24 horas\n\n## Síntese do Dia\n\n${sintese}\n\n## Resumo Geral e Consumo de Tokens\n\n| Métrica | Valor |\n| --- | ---: |\n| Demandas válidas registradas | ${ind.total_demandas} |\n| Casos encaminhados à equipe humana | ${ind.total_escalonados} |\n| Respostas retidas para revisão humana | ${ind.total_retidas} |\n| Falhas registradas nos workflows | ${ind.total_falhas} |\n| Tokens de entrada (demandas) | ${ind.tokens_entrada} |\n| Tokens de saída (demandas) | ${ind.tokens_saida} |\n| **Total de tokens nas demandas** | **${ind.tokens_total}** |\n| **Média de tokens por demanda** | **${ind.media_tokens}** |\n| Tokens gastos na síntese deste relatório | ${tokensRelatorio} |\n\n## Demandas por Categoria\n\n${ind.md_categorias}\n\n## Demandas por Prioridade\n\n${ind.md_prioridades}\n\n## Demandas por Situação\n\n${ind.md_situacoes}\n\n## Casos Encaminhados à Equipe Humana\n\n${ind.md_escalonados}\n\n## Respostas Retidas para Revisão\n\n${ind.md_retidas}\n\n## Falhas Registradas no Período\n\n${ind.md_falhas}\n`;\n\nreturn [\n  {\n    json: {\n      nome_arquivo: ind.nome_arquivo,\n      data_referencia: ind.data_arquivo,\n      gerado_em: ind.gerado_em,\n      demandas_validas: ind.total_demandas,\n      casos_escalonados: ind.total_escalonados,\n      respostas_retidas: ind.total_retidas,\n      falhas_periodo: ind.total_falhas,\n      tokens_total_demandas: ind.tokens_total,\n      media_tokens_demanda: ind.media_tokens,\n      sintese_dia: sintese,\n      conteudo_markdown,\n    },\n  },\n];\n"
       }
     },
     {
@@ -230,6 +230,108 @@
       "credentials": {
         "httpHeaderAuth": {
           "name": "X-Chave-Central"
+        }
+      }
+    },
+    {
+      "id": "6601a111-1111-4111-8111-111111111111",
+      "name": "Gravar Relatório Google Sheets",
+      "disabled": false,
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2240,
+        520
+      ],
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "1uvxgda-enGCvqAA4PsLrq20NYvFwA7m8gwaZb0H6_nc"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "id",
+          "value": "0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "data_referencia": "={{ $json.data_referencia }}",
+            "gerado_em": "={{ $json.gerado_em }}",
+            "demandas_validas": "={{ $json.demandas_validas }}",
+            "casos_escalonados": "={{ $json.casos_escalonados }}",
+            "respostas_retidas": "={{ $json.respostas_retidas }}",
+            "falhas_periodo": "={{ $json.falhas_periodo }}",
+            "tokens_total_demandas": "={{ $json.tokens_total_demandas }}",
+            "media_tokens_demanda": "={{ $json.media_tokens_demanda }}",
+            "sintese_dia": "={{ $json.sintese_dia }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "data_referencia",
+              "displayName": "data_referencia",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "gerado_em",
+              "displayName": "gerado_em",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "demandas_validas",
+              "displayName": "demandas_validas",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "casos_escalonados",
+              "displayName": "casos_escalonados",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "respostas_retidas",
+              "displayName": "respostas_retidas",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "falhas_periodo",
+              "displayName": "falhas_periodo",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "tokens_total_demandas",
+              "displayName": "tokens_total_demandas",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "media_tokens_demanda",
+              "displayName": "media_tokens_demanda",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "sintese_dia",
+              "displayName": "sintese_dia",
+              "type": "string",
+              "display": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "Google Sheets SEMA"
         }
       }
     }
@@ -319,6 +421,11 @@
             "node": "Convert to File",
             "type": "main",
             "index": 0
+          },
+          {
+            "node": "Gravar Relatório Google Sheets",
+            "type": "main",
+            "index": 0
           }
         ]
       ]
@@ -352,7 +459,7 @@
     "executionOrder": "v1"
   },
   "pinData": null,
-  "versionId": "3549c0e8-23a0-4826-9ace-e91927d374cb",
+  "versionId": "6a0f7702-a7b0-47a5-92c3-5134b7e7abba",
   "meta": null,
   "tags": []
 }

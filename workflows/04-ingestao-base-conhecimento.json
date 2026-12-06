@@ -109,6 +109,80 @@
           "name": "curso"
         }
       }
+    },
+    {
+      "id": "4401a111-1111-4111-8111-111111111111",
+      "name": "Listar Documentos Google Drive",
+      "disabled": false,
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        480,
+        140
+      ],
+      "parameters": {
+        "resource": "fileFolder",
+        "operation": "search",
+        "searchMethod": "query",
+        "queryString": "'11l0x-vljZm6ugu6cHMKrrZyJW6JgGC5J' in parents and trashed = false",
+        "returnAll": true,
+        "filter": {},
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Google Drive SEMA"
+        }
+      }
+    },
+    {
+      "id": "4402b222-2222-4222-8222-222222222222",
+      "name": "Baixar Documento Google Drive",
+      "disabled": false,
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        680,
+        140
+      ],
+      "parameters": {
+        "resource": "file",
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $json.id }}"
+        },
+        "options": {}
+      },
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "Google Drive SEMA"
+        }
+      }
+    },
+    {
+      "id": "4403c333-3333-4333-8333-333333333333",
+      "name": "Webhook Recarga Google Drive",
+      "webhookId": "desafio02-recarregar-drive-sema",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        100
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "desafio02-recarregar-drive",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "X-Chave-Central"
+        }
+      }
     }
   ],
   "connections": {
@@ -166,6 +240,39 @@
           }
         ]
       ]
+    },
+    "Listar Documentos Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Baixar Documento Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Baixar Documento Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Simple Vector Store (Inserção)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Recarga Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Listar Documentos Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -174,7 +281,7 @@
     "executionOrder": "v1"
   },
   "pinData": null,
-  "versionId": "84f0fef8-917a-4f68-902c-fc4b95a2763c",
+  "versionId": "fe871e3b-891f-4b88-a046-58ed18e8641e",
   "meta": null,
   "tags": []
 }

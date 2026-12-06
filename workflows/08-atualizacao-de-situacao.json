@@ -1,0 +1,500 @@
+{
+  "id": "gf7FIuaEQUNbaHHl",
+  "name": "08 - Atualização de Situação",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "8801a111-1111-4111-8111-111111111111",
+      "name": "Formulário de Atualização (Servidor)",
+      "webhookId": "desafio02-atualizar-situacao-form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.5,
+      "position": [
+        200,
+        220
+      ],
+      "parameters": {
+        "authentication": "none",
+        "path": "desafio02-atualizar-situacao",
+        "formTitle": "Atualização de Situação — SEMA-MT",
+        "formDescription": "Formulário interno para servidores atualizarem o andamento de um protocolo.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Protocolo",
+              "placeholder": "SEMA-AAAAMMDD-NNNNN",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Nova Situação",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "EM ANALISE TECNICA"
+                  },
+                  {
+                    "option": "EM VISTORIA DE CAMPO"
+                  },
+                  {
+                    "option": "NOTIFICACAO DE COMPLEMENTACAO"
+                  },
+                  {
+                    "option": "DEFERIDA / CONCLUIDA"
+                  },
+                  {
+                    "option": "INDEFERIDA"
+                  },
+                  {
+                    "option": "ARQUIVADA"
+                  },
+                  {
+                    "option": "AGUARDANDO ATENDIMENTO"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Observação",
+              "fieldType": "textarea",
+              "requiredField": false
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "8802b222-2222-4222-8222-222222222222",
+      "name": "Webhook Atualização Servidor",
+      "webhookId": "desafio02-atualizar-situacao-wh",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        440
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "desafio02-atualizar-situacao",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "X-Chave-Central"
+        }
+      }
+    },
+    {
+      "id": "8803c333-3333-4333-8333-333333333333",
+      "name": "Normalizar Dados da Atualização",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const item = $input.first().json || {};\nconst body = item.body || item;\nconst viaWebhook = Boolean(item.headers && item.body);\n\nconst protocolo = String(body.protocolo || body['Protocolo'] || '').trim().toUpperCase();\nconst novaSituacao = String(body.situacao || body['Nova Situação'] || '').trim().toUpperCase();\nconst observacao = String(body.observacao || body['Observação'] || '').trim();\n\nif (!protocolo || !novaSituacao) {\n  throw new Error('Informe protocolo e nova situação.');\n}\n\nreturn [{\n  json: {\n    protocolo,\n    nova_situacao: novaSituacao,\n    observacao,\n    via_webhook: viaWebhook,\n    atualizado_em: DateTime.now().setZone('America/Cuiaba').toISO(),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "8804d444-4444-4444-8444-444444444444",
+      "name": "Buscar em Demandas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "alwaysOutputData": true,
+      "position": [
+        720,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demandas"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $json.protocolo }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "8805e555-5555-4555-8555-555555555555",
+      "name": "Buscar em Escalonamentos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "position": [
+        960,
+        320
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar Dados da Atualização').item.json.protocolo }}"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 1
+      }
+    },
+    {
+      "id": "8806f666-6666-4666-8666-666666666666",
+      "name": "Existe em Demandas?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-dem",
+              "leftValue": "={{ $('Buscar em Demandas').first().json.protocolo || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8807a777-7777-4777-8777-777777777777",
+      "name": "Atualizar Situação em Demandas",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1460,
+        200
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demandas"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar Dados da Atualização').item.json.protocolo }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "situacao": "={{ $('Normalizar Dados da Atualização').item.json.nova_situacao }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "type": "string",
+              "display": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8808b888-8888-4888-8888-888888888888",
+      "name": "Existe em Escalonamentos?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1720,
+        320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-esc",
+              "leftValue": "={{ $('Buscar em Escalonamentos').first().json.protocolo || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8809c999-9999-4999-8999-999999999999",
+      "name": "Atualizar Situação em Escalonamentos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1980,
+        200
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "escalonamentos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "protocolo",
+              "condition": "eq",
+              "keyValue": "={{ $('Normalizar Dados da Atualização').item.json.protocolo }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "situacao": "={{ $('Normalizar Dados da Atualização').item.json.nova_situacao }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "type": "string",
+              "display": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "8810daaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "name": "Montar Resultado da Atualização",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        320
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const norm = $('Normalizar Dados da Atualização').first().json;\nconst emDem = Boolean($('Buscar em Demandas').first().json?.protocolo);\nconst emEsc = Boolean($('Buscar em Escalonamentos').first().json?.protocolo);\nconst encontrado = emDem || emEsc;\n\nreturn [{\n  json: {\n    encontrado,\n    protocolo: norm.protocolo,\n    nova_situacao: encontrado ? norm.nova_situacao : null,\n    tabelas_atualizadas: [emDem ? 'demandas' : null, emEsc ? 'escalonamentos' : null].filter(Boolean),\n    atualizado_em: norm.atualizado_em,\n    via_webhook: norm.via_webhook,\n    mensagem: encontrado\n      ? `Protocolo ${norm.protocolo} atualizado para ${norm.nova_situacao}.`\n      : `Protocolo ${norm.protocolo} não foi localizado nas tabelas.`,\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "8813addd-dddd-4ddd-8ddd-dddddddddddd",
+      "name": "Tela de Conclusão (Servidor)",
+      "webhookId": "1b66facb-f33c-40e9-ba37-da339a218376",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        2500,
+        320
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.encontrado ? 'Situação atualizada com sucesso' : 'Protocolo não encontrado' }}",
+        "completionMessage": "={{ $json.mensagem }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Formulário de Atualização (Servidor)": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Dados da Atualização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Atualização Servidor": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Dados da Atualização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Dados da Atualização": {
+      "main": [
+        [
+          {
+            "node": "Buscar em Demandas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar em Demandas": {
+      "main": [
+        [
+          {
+            "node": "Buscar em Escalonamentos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar em Escalonamentos": {
+      "main": [
+        [
+          {
+            "node": "Existe em Demandas?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existe em Demandas?": {
+      "main": [
+        [
+          {
+            "node": "Atualizar Situação em Demandas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Existe em Escalonamentos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar Situação em Demandas": {
+      "main": [
+        [
+          {
+            "node": "Existe em Escalonamentos?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existe em Escalonamentos?": {
+      "main": [
+        [
+          {
+            "node": "Atualizar Situação em Escalonamentos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Montar Resultado da Atualização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atualizar Situação em Escalonamentos": {
+      "main": [
+        [
+          {
+            "node": "Montar Resultado da Atualização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Resultado da Atualização": {
+      "main": [
+        [
+          {
+            "node": "Tela de Conclusão (Servidor)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "errorWorkflow": "X80WiInMzliKsxNu",
+    "timezone": "America/Cuiaba",
+    "executionOrder": "v1"
+  },
+  "pinData": null,
+  "versionId": "c2ed6def-7cf7-43e0-887b-08c9210bfc72",
+  "meta": null,
+  "tags": []
+}
