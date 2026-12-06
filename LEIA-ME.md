@@ -214,3 +214,9 @@ Criei a Data table `contadores` (`chave = AAAAMMDD` e `ultimo_numero`, `evidenci
 A Data table do n8n não oferece incremento atômico (`UPDATE ... SET ultimo_numero = ultimo_numero + 1 RETURNING ...`) nem bloqueio de linha (*row lock*). Como leitura, soma e gravação ocorrem em nós separados (*Read-Modify-Write*), duas requisições que alcancem `Ler Contador Diário` antes de a primeira concluir `Salvar Contador Diário` leem o mesmo número `N`, geram **dois protocolos idênticos** e deixam `ultimo_numero` em `N + 1` em vez de `N + 2` (*lost update*).
 
 Esse comportamento foi reproduzido no teste concorrente ao vivo (`EXT16-RACE-1` e `EXT16-RACE-2` disparadas em paralelo), em que ambas receberam o mesmo protocolo **`SEMA-20261206-00026`**. Isso compromete a unicidade do protocolo na consulta (`03`) e na atualização (`08`). Em produção, a correção exige substituir a Data table por uma sequência/transação atômica em banco relacional (`SERIAL` ou `UPDATE ... RETURNING` no PostgreSQL) ou serializar a etapa de numeração por fila com concorrência `1`.
+
+## Autoria e uso de IA
+
+Implementação e entrega de **Leonardo de Oliveira Ramos** (Turma Vespertina — FIC DEV IA).
+
+Toda a montagem do ambiente local (`Docker Compose`, `.env`, chaves de API e credenciais), a configuração do projeto no Google Cloud (OAuth2, pasta do Drive e planilha no Sheets), a escolha do escopo e a validação final das execuções foram conduzidas por mim. A ferramentas de IA usada foi o Antigravity, utilizada como apoio técnico no desenvolvimento e na revisão: estruturação e ajuste dos componentes dos workflows no n8n, código JavaScript dos nós `Code`, automação dos testes via API e revisão de documentação.
