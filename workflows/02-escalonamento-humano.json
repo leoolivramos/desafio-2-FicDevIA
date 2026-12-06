@@ -298,9 +298,10 @@
       "disabled": false,
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
+      "onError": "continueRegularOutput",
       "position": [
-        1660,
-        480
+        1640,
+        300
       ],
       "parameters": {
         "resource": "message",
@@ -323,7 +324,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1660,
+        1900,
         300
       ],
       "parameters": {
@@ -434,12 +435,18 @@
       "main": [
         [
           {
-            "node": "Devolver Protocolo e Prazo",
+            "node": "Notificar Equipe Gmail (Opcional)",
             "type": "main",
             "index": 0
-          },
+          }
+        ]
+      ]
+    },
+    "Notificar Equipe Gmail (Opcional)": {
+      "main": [
+        [
           {
-            "node": "Notificar Equipe Gmail (Opcional)",
+            "node": "Devolver Protocolo e Prazo",
             "type": "main",
             "index": 0
           }
@@ -453,7 +460,7 @@
     "executionOrder": "v1"
   },
   "pinData": null,
-  "versionId": "d73344dd-ba5a-4122-90a5-6ea515bc2ddd",
+  "versionId": "8c64e020-fe19-46d5-9175-7ab95990415a",
   "meta": null,
   "tags": []
 }

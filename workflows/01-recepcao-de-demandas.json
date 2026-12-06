@@ -564,87 +564,13 @@
       }
     },
     {
-      "id": "1402b222-2222-4222-8222-222222222222",
-      "name": "Aguardar Aprovação Humana (Form)",
-      "webhookId": "desafio02-aprovacao-humana-wait",
-      "type": "n8n-nodes-base.wait",
-      "typeVersion": 1.1,
-      "position": [
-        3380,
-        180
-      ],
-      "parameters": {
-        "resume": "form",
-        "incomingAuthentication": "none",
-        "formTitle": "=Revisão Humana — Protocolo {{ $json.protocolo }}",
-        "formDescription": "=Motivo da retenção: {{ $json.revisao_problemas }}\n\nRascunho gerado:\n{{ $json.texto_retido }}",
-        "formFields": {
-          "values": [
-            {
-              "fieldLabel": "Decisão do Servidor",
-              "fieldType": "dropdown",
-              "requiredField": true,
-              "fieldOptions": {
-                "values": [
-                  {
-                    "option": "Aprovar rascunho original"
-                  },
-                  {
-                    "option": "Enviar texto corrigido"
-                  }
-                ]
-              }
-            },
-            {
-              "fieldLabel": "Texto Corrigido",
-              "fieldType": "textarea",
-              "placeholder": "Preencha caso escolha enviar texto corrigido",
-              "requiredField": false
-            }
-          ]
-        },
-        "responseMode": "responseNode",
-        "options": {}
-      }
-    },
-    {
-      "id": "1403c333-3333-4333-8333-333333333333",
-      "name": "Aplicar Decisão do Servidor",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        3620,
-        180
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "const base = $('Validar Protocolo e Somar Tokens').first().json;\nconst form = $input.first().json || {};\nconst decisao = String(form['Decisão do Servidor'] || '').trim();\nconst corrigido = String(form['Texto Corrigido'] || '').trim();\n\nconst usarCorrigido = decisao === 'Enviar texto corrigido' && corrigido.length > 0;\nconst respostaFinal = usarCorrigido ? corrigido : base.texto_retido;\n\nreturn [{\n  json: {\n    ...base,\n    resposta: respostaFinal,\n    revisao_resultado: usarCorrigido ? 'CORRIGIDA_POR_SERVIDOR' : 'APROVADA_POR_SERVIDOR',\n    situacao: base.escalonado ? 'AGUARDANDO ATENDIMENTO' : 'RESPONDIDA APOS REVISAO HUMANA',\n  },\n}];\n"
-      }
-    },
-    {
-      "id": "1404d444-4444-4444-8444-444444444444",
-      "name": "Consolidar Demanda Revisada",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        3860,
-        340
-      ],
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "return [{ json: $input.first().json }];"
-      }
-    },
-    {
       "id": "ac8e8aeb-e0a0-4b35-a57b-e5dbacdb9c9c",
       "name": "Precisa Escalonar?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        4100,
-        340
+        3380,
+        480
       ],
       "parameters": {
         "conditions": {
@@ -677,8 +603,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        4340,
-        200
+        3640,
+        380
       ],
       "parameters": {
         "source": "database",
@@ -763,13 +689,13 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4580,
-        200
+        3880,
+        380
       ],
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: $('Consolidar Demanda Revisada').first().json }];"
+        "jsCode": "return [{ json: $('Validar Protocolo e Somar Tokens').first().json }];"
       }
     },
     {
@@ -778,8 +704,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        4820,
-        340
+        4140,
+        480
       ],
       "parameters": {
         "resource": "row",
@@ -981,8 +907,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        5060,
-        340
+        4380,
+        480
       ],
       "parameters": {
         "conditions": {
@@ -995,7 +921,7 @@
           "conditions": [
             {
               "id": "cform",
-              "leftValue": "={{ $('Consolidar Demanda Revisada').item.json.canal_resposta }}",
+              "leftValue": "={{ $('Validar Protocolo e Somar Tokens').item.json.canal_resposta }}",
               "rightValue": "form",
               "operator": {
                 "type": "string",
@@ -1011,27 +937,19 @@
     {
       "id": "1303c333-3333-4333-8333-333333333333",
       "name": "Tela de Confirmação (Cidadão)",
-      "webhookId": "050956d7-499e-4c3a-ba4b-02970d5ac66b",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.5,
+      "webhookId": "66d5ae6e-2e17-4dfe-8bdc-a837ffae352b",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
       "position": [
-        5320,
-        180
+        4640,
+        360
       ],
       "parameters": {
+        "operation": "completion",
         "respondWith": "text",
-        "responseBody": "=<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head><meta charset=\"utf-8\"><title>Protocolo Registrado — SEMA-MT</title>\n<style>body{font-family:system-ui,sans-serif;background:#f4f6f8;padding:40px;color:#1e293b}.card{max-width:680px;margin:0 auto;background:#fff;border-radius:12px;padding:32px;box-shadow:0 4px 18px rgba(0,0,0,.08)}h1{font-size:22px;color:#0f5132;margin-top:0}.proto{background:#e8f5e9;padding:10px 14px;border-radius:8px;font-weight:700;display:inline-block;margin-bottom:16px}pre{white-space:pre-wrap;font-family:inherit;line-height:1.55;background:#f8fafc;padding:16px;border-radius:8px;border:1px solid #e2e8f0}</style>\n</head>\n<body><div class=\"card\">\n<h1>Manifestação Registrada — SEMA-MT</h1>\n<div class=\"proto\">Protocolo: {{ $('Consolidar Demanda Revisada').item.json.protocolo }} | Situação: {{ $('Consolidar Demanda Revisada').item.json.situacao }}</div>\n<pre>{{ $('Consolidar Demanda Revisada').item.json.resposta }}</pre>\n</div></body></html>",
-        "options": {
-          "responseCode": 200,
-          "responseHeaders": {
-            "entries": [
-              {
-                "name": "Content-Type",
-                "value": "text/html; charset=utf-8"
-              }
-            ]
-          }
-        }
+        "completionTitle": "=Manifestação Registrada — Protocolo {{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }}",
+        "completionMessage": "=Situação: {{ $('Validar Protocolo e Somar Tokens').item.json.situacao }}\nCategoria: {{ $('Validar Protocolo e Somar Tokens').item.json.categoria }} | Prioridade: {{ $('Validar Protocolo e Somar Tokens').item.json.prioridade }}\n\n{{ $('Validar Protocolo e Somar Tokens').item.json.resposta }}",
+        "options": {}
       }
     },
     {
@@ -1040,8 +958,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        5320,
-        440
+        4640,
+        580
       ],
       "parameters": {
         "conditions": {
@@ -1054,7 +972,7 @@
           "conditions": [
             {
               "id": "cgmail",
-              "leftValue": "={{ $('Consolidar Demanda Revisada').item.json.canal_resposta }}",
+              "leftValue": "={{ $('Validar Protocolo e Somar Tokens').item.json.canal_resposta }}",
               "rightValue": "gmail",
               "operator": {
                 "type": "string",
@@ -1075,16 +993,16 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        5580,
-        320
+        4900,
+        480
       ],
       "parameters": {
         "resource": "message",
         "operation": "send",
-        "sendTo": "={{ $('Consolidar Demanda Revisada').item.json.email }}",
-        "subject": "=[SEMA-MT] Protocolo {{ $('Consolidar Demanda Revisada').item.json.protocolo }} — {{ $('Consolidar Demanda Revisada').item.json.assunto }}",
+        "sendTo": "={{ $('Validar Protocolo e Somar Tokens').item.json.email }}",
+        "subject": "=[SEMA-MT] Protocolo {{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }} — {{ $('Validar Protocolo e Somar Tokens').item.json.assunto }}",
         "emailType": "text",
-        "message": "={{ $('Consolidar Demanda Revisada').item.json.resposta }}",
+        "message": "={{ $('Validar Protocolo e Somar Tokens').item.json.resposta }}",
         "options": {}
       },
       "credentials": {
@@ -1099,8 +1017,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        5580,
-        540
+        4900,
+        680
       ],
       "parameters": {
         "mode": "manual",
@@ -1110,37 +1028,37 @@
             {
               "id": "k1",
               "name": "protocolo",
-              "value": "={{ $('Consolidar Demanda Revisada').item.json.protocolo }}",
+              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }}",
               "type": "string"
             },
             {
               "id": "k2",
               "name": "situacao",
-              "value": "={{ $('Consolidar Demanda Revisada').item.json.situacao }}",
+              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.situacao }}",
               "type": "string"
             },
             {
               "id": "k3",
               "name": "resposta",
-              "value": "={{ $('Consolidar Demanda Revisada').item.json.resposta }}",
+              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.resposta }}",
               "type": "string"
             },
             {
               "id": "k4",
               "name": "categoria",
-              "value": "={{ $('Consolidar Demanda Revisada').item.json.categoria }}",
+              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.categoria }}",
               "type": "string"
             },
             {
               "id": "k5",
               "name": "prioridade",
-              "value": "={{ $('Consolidar Demanda Revisada').item.json.prioridade }}",
+              "value": "={{ $('Validar Protocolo e Somar Tokens').item.json.prioridade }}",
               "type": "string"
             },
             {
               "id": "k6",
               "name": "escalonado",
-              "value": "={{ Boolean($('Consolidar Demanda Revisada').item.json.escalonado) }}",
+              "value": "={{ Boolean($('Validar Protocolo e Somar Tokens').item.json.escalonado) }}",
               "type": "boolean"
             }
           ]
@@ -1154,13 +1072,596 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        5820,
-        540
+        5140,
+        680
       ],
       "parameters": {
         "respondWith": "firstIncomingItem",
         "options": {
           "responseCode": 201
+        }
+      }
+    },
+    {
+      "id": "1410a111-1111-4111-8111-111111111111",
+      "name": "Retida Veio de Webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3380,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-ret-wh",
+              "leftValue": "={{ $json.canal_resposta }}",
+              "rightValue": "webhook",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1411b222-2222-4222-8222-222222222222",
+      "name": "Responder HTTP 202 (Em Revisão)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        3640,
+        40
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ protocolo: $json.protocolo, situacao: 'RETIDA PARA REVISAO', resposta: '', categoria: $json.categoria, prioridade: $json.prioridade, escalonado: Boolean($json.escalonado), mensagem: 'Manifestação registrada e resposta encaminhada para revisão humana antes do envio ao cidadão.' }) }}",
+        "options": {
+          "responseCode": 202
+        }
+      }
+    },
+    {
+      "id": "1412c333-3333-4333-8333-333333333333",
+      "name": "Retida Veio de Formulário?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3640,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-ret-form",
+              "leftValue": "={{ $json.canal_resposta }}",
+              "rightValue": "form",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1413d444-4444-4444-8444-444444444444",
+      "name": "Confirmar Recebimento (Em Revisão)",
+      "webhookId": "7a93097f-f0a2-4383-a6a6-67d463c12617",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        3880,
+        140
+      ],
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "=Manifestação Registrada — Protocolo {{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }}",
+        "completionMessage": "Sua manifestação foi registrada e encaminhada para revisão humana da equipe da SEMA-MT antes do envio da resposta final.",
+        "options": {}
+      }
+    },
+    {
+      "id": "1414e555-5555-4555-8555-555555555555",
+      "name": "Notificar Revisor (Gmail)",
+      "webhookId": "a1a58ae9-ac4b-48c3-a0d1-65385194792d",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        4140,
+        140
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "leoolivramos@gmail.com",
+        "subject": "=[SEMA-MT][REVISAO] Protocolo {{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }} aguardando aprovação",
+        "emailType": "text",
+        "message": "=Uma resposta automática foi retida para revisão humana.\n\nProtocolo: {{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }}\nMotivo: {{ $('Validar Protocolo e Somar Tokens').item.json.revisao_problemas }}\n\nAcesse o formulário de revisão para aprovar ou corrigir:\n{{ $execution.resumeFormUrl }}\n\nRascunho gerado:\n{{ $('Validar Protocolo e Somar Tokens').item.json.texto_retido }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Google Gmail SEMA"
+        }
+      }
+    },
+    {
+      "id": "1402b222-2222-4222-8222-222222222222",
+      "name": "Aguardar Aprovação Humana (Form)",
+      "webhookId": "desafio02-aprovacao-humana-wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4380,
+        140
+      ],
+      "parameters": {
+        "resume": "form",
+        "incomingAuthentication": "none",
+        "formTitle": "=Revisão Humana — Protocolo {{ $('Validar Protocolo e Somar Tokens').item.json.protocolo }}",
+        "formDescription": "=Motivo da retenção: {{ $('Validar Protocolo e Somar Tokens').item.json.revisao_problemas }}\n\nRascunho gerado:\n{{ $('Validar Protocolo e Somar Tokens').item.json.texto_retido }}",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Decisão do Servidor",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Aprovar rascunho original"
+                  },
+                  {
+                    "option": "Enviar texto corrigido"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Texto Corrigido",
+              "fieldType": "textarea",
+              "placeholder": "Preencha caso escolha enviar texto corrigido",
+              "requiredField": false
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "1403c333-3333-4333-8333-333333333333",
+      "name": "Aplicar Decisão do Servidor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4640,
+        140
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const base = $('Validar Protocolo e Somar Tokens').first().json;\nconst form = $input.first().json || {};\nconst decisao = String(form['Decisão do Servidor'] || '').trim();\nconst corrigido = String(form['Texto Corrigido'] || '').trim();\n\nconst usarCorrigido = decisao === 'Enviar texto corrigido' && corrigido.length > 0;\nconst respostaFinal = usarCorrigido ? corrigido : base.texto_retido;\n\nreturn [{\n  json: {\n    ...base,\n    resposta: respostaFinal,\n    revisao_resultado: usarCorrigido ? 'CORRIGIDA_POR_SERVIDOR' : 'APROVADA_POR_SERVIDOR',\n    situacao: base.escalonado ? 'AGUARDANDO ATENDIMENTO' : 'RESPONDIDA APOS REVISAO HUMANA',\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "1415f666-6666-4666-8666-666666666666",
+      "name": "Retida Precisa Escalonar?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        4880,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-esc-ret",
+              "leftValue": "={{ $json.escalonado }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1416a777-7777-4777-8777-777777777777",
+      "name": "Escalonar Demanda Retida",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5120,
+        40
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "BBI04dpbGxcke6cL",
+          "cachedResultName": "02 - Escalonamento Humano"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "protocolo": "={{ $json.protocolo }}",
+            "origem": "={{ $json.canal }}",
+            "prioridade": "={{ $json.prioridade }}",
+            "motivo": "={{ $json.motivo_escalonamento }}",
+            "resumo": "={{ $json.resumo }}",
+            "contato": "={{ $json.contato }}",
+            "sessao": "={{ $json.id_externo }}",
+            "setor": "={{ $json.setor }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "protocolo",
+              "displayName": "protocolo",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "origem",
+              "displayName": "origem",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "prioridade",
+              "displayName": "prioridade",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "resumo",
+              "displayName": "resumo",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "contato",
+              "displayName": "contato",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "sessao",
+              "displayName": "sessao",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "setor",
+              "displayName": "setor",
+              "type": "string",
+              "display": true
+            }
+          ]
+        },
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      }
+    },
+    {
+      "id": "1417b888-8888-4888-8888-888888888888",
+      "name": "Manter Payload Retida",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5360,
+        40
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Aplicar Decisão do Servidor').first().json }];"
+      }
+    },
+    {
+      "id": "1418c999-9999-4999-8999-999999999999",
+      "name": "Salvar Demanda Retida na Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        5600,
+        140
+      ],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "demandas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "protocolo": "={{ $json.protocolo }}",
+            "id_externo": "={{ $json.id_externo }}",
+            "canal": "={{ $json.canal }}",
+            "nome": "={{ $json.nome }}",
+            "contato": "={{ $json.contato }}",
+            "municipio": "={{ $json.municipio }}",
+            "processo_citado": "={{ $json.processo_citado }}",
+            "categoria": "={{ $json.categoria }}",
+            "prioridade": "={{ $json.prioridade }}",
+            "setor": "={{ $json.setor }}",
+            "prazo": "={{ $json.prazo }}",
+            "resumo": "={{ $json.resumo }}",
+            "situacao": "={{ $json.situacao }}",
+            "resposta": "={{ $json.resposta }}",
+            "texto_retido": "={{ $json.texto_retido }}",
+            "revisao_resultado": "={{ $json.revisao_resultado }}",
+            "revisao_problemas": "={{ $json.revisao_problemas }}",
+            "escalonado": "={{ $json.escalonado }}",
+            "motivo_escalonamento": "={{ $json.motivo_escalonamento }}",
+            "regra_decisao": "={{ $json.regra_decisao }}",
+            "confianca": "={{ $json.confianca }}",
+            "tokens_entrada": "={{ $json.tokens_entrada }}",
+            "tokens_saida": "={{ $json.tokens_saida }}",
+            "tokens_total": "={{ $json.tokens_total }}",
+            "registrado_em": "={{ $json.registrado_em }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "protocolo",
+              "displayName": "protocolo",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "id_externo",
+              "displayName": "id_externo",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "canal",
+              "displayName": "canal",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "contato",
+              "displayName": "contato",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "municipio",
+              "displayName": "municipio",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "processo_citado",
+              "displayName": "processo_citado",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "categoria",
+              "displayName": "categoria",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "prioridade",
+              "displayName": "prioridade",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "setor",
+              "displayName": "setor",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "prazo",
+              "displayName": "prazo",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "resumo",
+              "displayName": "resumo",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "situacao",
+              "displayName": "situacao",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "resposta",
+              "displayName": "resposta",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "texto_retido",
+              "displayName": "texto_retido",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "revisao_resultado",
+              "displayName": "revisao_resultado",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "revisao_problemas",
+              "displayName": "revisao_problemas",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "escalonado",
+              "displayName": "escalonado",
+              "type": "boolean",
+              "display": true
+            },
+            {
+              "id": "motivo_escalonamento",
+              "displayName": "motivo_escalonamento",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "regra_decisao",
+              "displayName": "regra_decisao",
+              "type": "string",
+              "display": true
+            },
+            {
+              "id": "confianca",
+              "displayName": "confianca",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "tokens_entrada",
+              "displayName": "tokens_entrada",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "tokens_saida",
+              "displayName": "tokens_saida",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "tokens_total",
+              "displayName": "tokens_total",
+              "type": "number",
+              "display": true
+            },
+            {
+              "id": "registrado_em",
+              "displayName": "registrado_em",
+              "type": "string",
+              "display": true
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1419daaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "name": "Possui E-mail para Envio Pós-Revisão?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        5840,
+        140
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c-mail-ret",
+              "leftValue": "={{ $json.email || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "1420ebbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "name": "Enviar Resposta Pós-Revisão (Gmail)",
+      "webhookId": "6a330939-b6f3-4381-99ef-d365b3b90b32",
+      "disabled": false,
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        6080,
+        140
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $('Aplicar Decisão do Servidor').item.json.email }}",
+        "subject": "=[SEMA-MT] Protocolo {{ $('Aplicar Decisão do Servidor').item.json.protocolo }} — {{ $('Aplicar Decisão do Servidor').item.json.assunto }}",
+        "emailType": "text",
+        "message": "={{ $('Aplicar Decisão do Servidor').item.json.resposta }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "name": "Google Gmail SEMA"
         }
       }
     }
@@ -1338,44 +1839,11 @@
       "main": [
         [
           {
-            "node": "Aguardar Aprovação Humana (Form)",
+            "node": "Retida Veio de Webhook?",
             "type": "main",
             "index": 0
           }
         ],
-        [
-          {
-            "node": "Consolidar Demanda Revisada",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Aguardar Aprovação Humana (Form)": {
-      "main": [
-        [
-          {
-            "node": "Aplicar Decisão do Servidor",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Aplicar Decisão do Servidor": {
-      "main": [
-        [
-          {
-            "node": "Consolidar Demanda Revisada",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Consolidar Demanda Revisada": {
-      "main": [
         [
           {
             "node": "Precisa Escalonar?",
@@ -1482,6 +1950,160 @@
           }
         ]
       ]
+    },
+    "Retida Veio de Webhook?": {
+      "main": [
+        [
+          {
+            "node": "Responder HTTP 202 (Em Revisão)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retida Veio de Formulário?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder HTTP 202 (Em Revisão)": {
+      "main": [
+        [
+          {
+            "node": "Notificar Revisor (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retida Veio de Formulário?": {
+      "main": [
+        [
+          {
+            "node": "Confirmar Recebimento (Em Revisão)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notificar Revisor (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar Recebimento (Em Revisão)": {
+      "main": [
+        [
+          {
+            "node": "Notificar Revisor (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notificar Revisor (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Aguardar Aprovação Humana (Form)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aguardar Aprovação Humana (Form)": {
+      "main": [
+        [
+          {
+            "node": "Aplicar Decisão do Servidor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aplicar Decisão do Servidor": {
+      "main": [
+        [
+          {
+            "node": "Retida Precisa Escalonar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retida Precisa Escalonar?": {
+      "main": [
+        [
+          {
+            "node": "Escalonar Demanda Retida",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Salvar Demanda Retida na Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalonar Demanda Retida": {
+      "main": [
+        [
+          {
+            "node": "Manter Payload Retida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manter Payload Retida": {
+      "main": [
+        [
+          {
+            "node": "Salvar Demanda Retida na Data Table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Salvar Demanda Retida na Data Table": {
+      "main": [
+        [
+          {
+            "node": "Possui E-mail para Envio Pós-Revisão?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Possui E-mail para Envio Pós-Revisão?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Resposta Pós-Revisão (Gmail)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
     }
   },
   "settings": {
@@ -1490,7 +2112,7 @@
     "executionOrder": "v1"
   },
   "pinData": null,
-  "versionId": "554fc178-cede-4ebf-a2e8-ee7b76d8ed82",
+  "versionId": "57cb3201-742e-4aec-b5ae-8bbe8a7213c6",
   "meta": null,
   "tags": []
 }

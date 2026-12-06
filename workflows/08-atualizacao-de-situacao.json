@@ -16,7 +16,7 @@
       ],
       "parameters": {
         "authentication": "none",
-        "path": "desafio02-atualizar-situacao",
+        "path": "desafio02-atualizar-situacao-form",
         "formTitle": "Atualização de Situação — SEMA-MT",
         "formDescription": "Formulário interno para servidores atualizarem o andamento de um protocolo.",
         "formFields": {
@@ -494,7 +494,7 @@
     "executionOrder": "v1"
   },
   "pinData": null,
-  "versionId": "c2ed6def-7cf7-43e0-887b-08c9210bfc72",
+  "versionId": "2abbde00-a3cb-43d8-863f-e2b96889222e",
   "meta": null,
   "tags": []
 }
