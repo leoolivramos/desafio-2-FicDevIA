@@ -1,5 +1,5 @@
 {
-  "id": "HVh4iDe8AvIeJsfo",
+  "id": "sI5Xko5BiGguJvs6",
   "name": "04 - Ingestão da Base de Conhecimento",
   "active": true,
   "isArchived": false,
@@ -169,14 +169,12 @@
     }
   },
   "settings": {
-    "errorWorkflow": "esO8VzuR7K4MJMAW",
+    "errorWorkflow": "X80WiInMzliKsxNu",
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },
-  "pinData": {},
-  "versionId": "63b8d2ca-0080-4b89-bbb2-767f4785171f",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "pinData": null,
+  "versionId": "84f0fef8-917a-4f68-902c-fc4b95a2763c",
+  "meta": null,
   "tags": []
 }

@@ -1,5 +1,5 @@
 {
-  "id": "sNQ2TRCRQMTYtFR1",
+  "id": "BBI04dpbGxcke6cL",
   "name": "02 - Escalonamento Humano",
   "active": true,
   "isArchived": false,
@@ -220,6 +220,7 @@
     {
       "id": "e9b93f46-8529-48a6-addd-1553022881c6",
       "name": "Notificar Equipe Gmail (Opcional)",
+      "webhookId": "db44f0c1-54a2-48e2-a4fe-f23169cdffe4",
       "disabled": true,
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
@@ -232,8 +233,7 @@
         "subject": "=[SEMA-MT] Escalonamento {{ $('Montar Registro da Fila').item.json.protocolo }} - {{ $('Montar Registro da Fila').item.json.prioridade }}",
         "message": "=Protocolo: {{ $('Montar Registro da Fila').item.json.protocolo }}\nSetor: {{ $('Montar Registro da Fila').item.json.setor }}\nMotivo: {{ $('Montar Registro da Fila').item.json.motivo }}\nResumo: {{ $('Montar Registro da Fila').item.json.resumo }}",
         "options": {}
-      },
-      "webhookId": "db44f0c1-54a2-48e2-a4fe-f23169cdffe4"
+      }
     },
     {
       "id": "b24bc660-0c1c-4e37-ae74-e8c17b146460",
@@ -326,14 +326,12 @@
     }
   },
   "settings": {
-    "errorWorkflow": "esO8VzuR7K4MJMAW",
+    "errorWorkflow": "X80WiInMzliKsxNu",
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },
-  "pinData": {},
-  "versionId": "89dfcd72-255b-4a35-9198-06dff669dcae",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "pinData": null,
+  "versionId": "8f6b048a-4838-4745-9ff6-ee46cd3765dd",
+  "meta": null,
   "tags": []
 }

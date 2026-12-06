@@ -1,5 +1,5 @@
 {
-  "id": "lpxpElnyQEXi7agj",
+  "id": "XcSyxn4CAMpWb6U0",
   "name": "05 - Assistente da Central",
   "active": true,
   "isArchived": false,
@@ -61,9 +61,7 @@
           "mode": "id",
           "value": "gpt-5.6-luna"
         },
-        "options": {
-          "temperature": 0.2
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -142,7 +140,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "pD6fCUwL7OgC8HKA",
+          "value": "PNpnMlPopspQoFmo",
           "cachedResultName": "03 - Consulta de Protocolo"
         },
         "workflowInputs": {
@@ -180,7 +178,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "sNQ2TRCRQMTYtFR1",
+          "value": "BBI04dpbGxcke6cL",
           "cachedResultName": "02 - Escalonamento Humano"
         },
         "workflowInputs": {
@@ -354,14 +352,12 @@
     }
   },
   "settings": {
-    "errorWorkflow": "esO8VzuR7K4MJMAW",
+    "errorWorkflow": "X80WiInMzliKsxNu",
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },
-  "pinData": {},
-  "versionId": "29f317a0-fe4a-4232-ae16-b1220a9a8065",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "pinData": null,
+  "versionId": "767ede04-662c-40d9-aef7-f4ba4daa65fa",
+  "meta": null,
   "tags": []
 }

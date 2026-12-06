@@ -1,5 +1,5 @@
 {
-  "id": "esO8VzuR7K4MJMAW",
+  "id": "X80WiInMzliKsxNu",
   "name": "07 - Tratamento de Falhas",
   "active": true,
   "isArchived": false,
@@ -176,10 +176,8 @@
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },
-  "pinData": {},
-  "versionId": "8c8787d8-1802-4b27-a481-0c07f4a2567d",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "pinData": null,
+  "versionId": "d607043b-0160-4d65-92a1-b9f8e2291316",
+  "meta": null,
   "tags": []
 }

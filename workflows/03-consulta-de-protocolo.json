@@ -1,5 +1,5 @@
 {
-  "id": "pD6fCUwL7OgC8HKA",
+  "id": "PNpnMlPopspQoFmo",
   "name": "03 - Consulta de Protocolo",
   "active": true,
   "isArchived": false,
@@ -178,14 +178,12 @@
     }
   },
   "settings": {
-    "errorWorkflow": "esO8VzuR7K4MJMAW",
+    "errorWorkflow": "X80WiInMzliKsxNu",
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },
-  "pinData": {},
-  "versionId": "81fa81b9-84a3-4fe1-9136-7ad2056b1a54",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "pinData": null,
+  "versionId": "f4d84088-c6f2-42a8-a9ca-f798b0c47acf",
+  "meta": null,
   "tags": []
 }

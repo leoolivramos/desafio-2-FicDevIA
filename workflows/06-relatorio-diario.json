@@ -1,5 +1,5 @@
 {
-  "id": "c9smErUqFqa9ga0t",
+  "id": "f5TsrmNQUUWzmO8L",
   "name": "06 - Relatório Diário",
   "active": true,
   "isArchived": false,
@@ -152,9 +152,7 @@
           ]
         },
         "simplify": false,
-        "options": {
-          "temperature": 0.2
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -210,6 +208,29 @@
         "fileName": "=/home/node/.n8n-files/desafio02/relatorios/{{ $('Compor Arquivo Markdown').item.json.nome_arquivo }}",
         "dataPropertyName": "data",
         "options": {}
+      }
+    },
+    {
+      "id": "a9c4b0e1-2d33-4f81-9e12-8b7c6d5e4f3a",
+      "name": "Webhook Sob Demanda",
+      "webhookId": "desafio02-gerar-relatorio-sema",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        200,
+        580
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "desafio02-gerar-relatorio",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "X-Chave-Central"
+        }
       }
     }
   ],
@@ -312,17 +333,26 @@
           }
         ]
       ]
+    },
+    "Webhook Sob Demanda": {
+      "main": [
+        [
+          {
+            "node": "Ler Demandas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
-    "errorWorkflow": "esO8VzuR7K4MJMAW",
+    "errorWorkflow": "X80WiInMzliKsxNu",
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },
-  "pinData": {},
-  "versionId": "7c1a5c42-32d7-482d-997b-363831ad5294",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "pinData": null,
+  "versionId": "3549c0e8-23a0-4826-9ace-e91927d374cb",
+  "meta": null,
   "tags": []
 }

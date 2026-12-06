@@ -1,6 +1,7 @@
 .env
 .env.*
-!.env.example
+exemplos/
+docker-compose.yml
 __pycache__/
 *.pyc
 .DS_Store

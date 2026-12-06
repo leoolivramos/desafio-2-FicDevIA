@@ -1,5 +1,5 @@
 {
-  "id": "eqSSMzoCJ66SgboT",
+  "id": "lQf5VkUa5cusATsf",
   "name": "01 - Recepção de Demandas",
   "active": true,
   "isArchived": false,
@@ -279,7 +279,6 @@
         },
         "simplify": false,
         "options": {
-          "temperature": 0.1,
           "textFormat": {
             "textOptions": [
               {
@@ -348,9 +347,7 @@
           ]
         },
         "simplify": false,
-        "options": {
-          "temperature": 0.2
-        }
+        "options": {}
       },
       "credentials": {
         "openAiApi": {
@@ -394,7 +391,6 @@
         },
         "simplify": false,
         "options": {
-          "temperature": 0,
           "textFormat": {
             "textOptions": [
               {
@@ -476,7 +472,7 @@
         "workflowId": {
           "__rl": true,
           "mode": "list",
-          "value": "sNQ2TRCRQMTYtFR1",
+          "value": "BBI04dpbGxcke6cL",
           "cachedResultName": "02 - Escalonamento Humano"
         },
         "workflowInputs": {
@@ -1151,14 +1147,12 @@
     }
   },
   "settings": {
-    "errorWorkflow": "esO8VzuR7K4MJMAW",
+    "errorWorkflow": "X80WiInMzliKsxNu",
     "timezone": "America/Cuiaba",
     "executionOrder": "v1"
   },
-  "pinData": {},
-  "versionId": "906c1d43-7838-4ec8-a3b4-62327576ae0f",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "pinData": null,
+  "versionId": "9880f965-9b19-4045-a1f5-d6289af6665a",
+  "meta": null,
   "tags": []
 }
